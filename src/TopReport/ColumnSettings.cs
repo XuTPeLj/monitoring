@@ -4,10 +4,7 @@ namespace TopReport;
 
 internal static class ColumnSettings
 {
-    public static string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "TopReport",
-        "columns.json");
+    public static string FilePath { get; } = Path.Combine(AppContext.BaseDirectory, "columns.json");
 
     public static HashSet<string> Load()
     {

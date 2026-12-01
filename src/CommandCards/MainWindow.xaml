@@ -56,6 +56,13 @@
                         Style="{StaticResource IconButton}"
                         ToolTip="Перечитать папку настроек"
                         Click="Refresh_Click"/>
+                <Button Content="&#xE768;"
+                        AutomationProperties.AutomationId="StartAll"
+                        AutomationProperties.Name="Автообновление всех карточек"
+                        Style="{StaticResource IconButton}"
+                        IsEnabled="{Binding CanStartAll}"
+                        ToolTip="Автообновление всех карточек"
+                        Click="StartAll_Click"/>
                 <Button Content="&#xE71A;"
                         AutomationProperties.AutomationId="StopAll"
                         AutomationProperties.Name="Остановить все карточки"

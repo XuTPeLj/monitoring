@@ -30,6 +30,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public ObservableCollection<CardModel> Cards => _cards;
     public string FolderPath { get; private set; }
     public string AutoStatus { get; private set; } = "Автообновление выключено.";
+    public bool CanStartAll => _cards.Any(card => !card.IsAutomatic);
     public bool CanStopAll => _cards.Any(card => card.IsAutomatic || card.IsRunning);
     public bool HasCards => _cards.Count > 0;
 
@@ -66,6 +67,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => LoadCards(keepResults: true);
+
+    private void StartAll_Click(object sender, RoutedEventArgs e) => StartAll();
 
     private void StopAll_Click(object sender, RoutedEventArgs e) => StopAll();
 
@@ -107,6 +110,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         card.SetAutomatic(true);
         EnsureTimer(card, runNow: true);
+        UpdateChrome();
+    }
+
+    private void StartAll()
+    {
+        foreach (var card in _cards.ToArray())
+        {
+            if (card.IsAutomatic)
+                continue;
+
+            card.SetAutomatic(true);
+            EnsureTimer(card, runNow: true);
+        }
+
         UpdateChrome();
     }
 
@@ -257,6 +274,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         AutoStatus = count == 0
             ? "Автообновление выключено."
             : $"Автообновление включено: {count}.";
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanStartAll)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanStopAll)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AutoStatus)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasCards)));

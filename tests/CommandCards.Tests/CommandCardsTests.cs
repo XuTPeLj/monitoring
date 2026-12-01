@@ -304,6 +304,14 @@ public class CommandCardsTests
                     Assert.False(card.IsAutomatic);
                     Assert.DoesNotContain(window.Cards, item => item.IsAutomatic);
 
+                    var startAll = Find<Button>(window).First(button => AutomationProperties.GetAutomationId(button) == "StartAll");
+                    Assert.Equal("Автообновление всех карточек", startAll.ToolTip);
+                    Assert.True(startAll.IsEnabled);
+                    startAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.All(window.Cards, item => Assert.True(item.IsAutomatic));
+                    stopAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.DoesNotContain(window.Cards, item => item.IsAutomatic);
+
                     var dialog = new SettingsWindow(
                         folder,
                         card.FilePath,

@@ -77,9 +77,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        SelectIndex(hits[^1]);
+        SelectIndex(hits[0]);
         if (hits.Count > 1)
-            StatusLine.Text = $"{PositionLabel(hits[^1])}  найдено {hits.Count}, показана последняя";
+            StatusLine.Text = $"{PositionLabel(hits[0])}  найдено {hits.Count}, показана ближайшая";
     }
 
     protected override void OnClosed(EventArgs e)
@@ -144,7 +144,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        SelectIndex(rows.Count - 1);
+        SelectIndex(0);
     }
 
     private void SelectIndex(int index)

@@ -31,7 +31,7 @@ internal static class HistoryArchive
             points.Add(new HistoryPoint(path, taken));
         }
 
-        points.Sort(static (left, right) => left.TakenAt.CompareTo(right.TakenAt));
+        points.Sort(static (left, right) => right.TakenAt.CompareTo(left.TakenAt));
         return points;
     }
 

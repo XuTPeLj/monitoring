@@ -93,9 +93,9 @@ public class TopReportTests : IDisposable
         var points = HistoryArchive.Load();
 
         Assert.Equal(2, points.Count);
-        Assert.Equal(new DateTime(2026, 12, 1, 14, 8, 1, 100), points[0].TakenAt);
-        Assert.Equal("first", File.ReadAllText(points[0].FilePath));
-        Assert.Equal("second", File.ReadAllText(points[1].FilePath));
+        Assert.Equal(new DateTime(2026, 12, 1, 14, 8, 2), points[0].TakenAt);
+        Assert.Equal("second", File.ReadAllText(points[0].FilePath));
+        Assert.Equal("first", File.ReadAllText(points[1].FilePath));
     }
 
     [Fact]
@@ -152,8 +152,8 @@ public class TopReportTests : IDisposable
         Assert.Equal(7, result.Code);
         Assert.Equal(string.Empty, result.Output);
         Assert.NotNull(seen);
-        Assert.Equal(start, seen.Count - 1);
-        Assert.Equal("new", File.ReadAllText(seen[start].FilePath));
+        Assert.Equal(0, start);
+        Assert.Equal("new", File.ReadAllText(seen[0].FilePath));
     }
 
     [Fact]

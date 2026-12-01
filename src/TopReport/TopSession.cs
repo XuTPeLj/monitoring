@@ -18,7 +18,7 @@ internal static class TopSession
 
         var points = HistoryArchive.Load();
         if (interactive && points.Count > 0)
-            return browse(points, points.Count - 1);
+            return browse(points, 0);
 
         output.Write(capture.Output);
         return capture.ExitCode;

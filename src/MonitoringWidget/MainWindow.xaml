@@ -1,0 +1,524 @@
+﻿<Window x:Class="MonitoringWidget.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:infra="clr-namespace:MonitoringWidget.Infrastructure"
+        Title="Мониторинг"
+        Width="800"
+        Height="780"
+        MinWidth="480"
+        MinHeight="520"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        WindowStartupLocation="Manual"
+        Background="{StaticResource Bg}"
+        Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        Topmost="{Binding IsPinned, Mode=OneWay}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="5"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="CurrentValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Critical}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Critical}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Stale}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Stale}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ChartValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ChartCritical}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Critical}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ChartStale}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Stale}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="3"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Rectangle Grid.Row="0" Fill="{StaticResource Accent}"/>
+
+            <Border Grid.Row="1"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="0,0,0,1"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid Margin="14,10,8,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Мониторинг" FontSize="16" FontWeight="SemiBold"/>
+                        <WrapPanel Margin="0,3,0,0">
+                            <TextBlock Text="{Binding Subtitle}"
+                                       Foreground="{StaticResource Muted}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <Border Background="{StaticResource ChipCritical}"
+                                    CornerRadius="8"
+                                    Padding="8,2"
+                                    Margin="0,2,6,0"
+                                    Visibility="{Binding HasCritical, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding CriticalChipText}"
+                                           Foreground="{StaticResource Critical}"
+                                           FontSize="11"/>
+                            </Border>
+                            <Border Background="{StaticResource ChipStale}"
+                                    CornerRadius="8"
+                                    Padding="8,2"
+                                    Margin="0,2,0,0"
+                                    Visibility="{Binding HasStale, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="нет свежих данных"
+                                           Foreground="{StaticResource Stale}"
+                                           FontSize="11"/>
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource ChromeButton}"
+                                Content="&#xE713;"
+                                ToolTip="Настройки"
+                                AutomationProperties.Name="Настройки"
+                                Command="{Binding OpenSettingsCommand}"/>
+                        <Button Style="{StaticResource ChromeButton}"
+                                Content="{Binding PinGlyph}"
+                                ToolTip="{Binding PinToolTip}"
+                                Command="{Binding TogglePinCommand}"/>
+                        <Button Style="{StaticResource ChromeButton}"
+                                Content="{Binding ModeGlyph}"
+                                ToolTip="{Binding ModeToolTip}"
+                                Command="{Binding ToggleCompactCommand}"/>
+                        <Button Style="{StaticResource ChromeButton}"
+                                Content="&#xE921;"
+                                ToolTip="Свернуть"
+                                Click="Minimize_Click"/>
+                        <Button Style="{StaticResource CloseButton}"
+                                Content="&#xE8BB;"
+                                ToolTip="Скрыть в трей"
+                                Click="Close_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2" Margin="0,8,0,0">
+            <Grid Visibility="{Binding IsSettingsOpen, Converter={StaticResource BoolToVisInv}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="ListColumn" Width="*"/>
+                    <ColumnDefinition x:Name="SplitColumn" Width="0"/>
+                    <ColumnDefinition x:Name="ChartColumn" Width="0"/>
+                </Grid.ColumnDefinitions>
+
+                <ScrollViewer x:Name="BoardScroll"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Auto"
+                              SizeChanged="BoardScroll_SizeChanged">
+                    <ItemsControl x:Name="ServerColumns" ItemsSource="{Binding Servers}" Margin="6,0,2,12">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="VerticalAlignment" Value="Top"/>
+                                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                <Setter Property="Visibility" Value="{Binding IsShown, Converter={StaticResource BoolToVis}}"/>
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource Line}"
+                                        BorderThickness="0,0,1,0"
+                                        Padding="8,0,8,0"
+                                        Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   Margin="2,0,0,6"/>
+                                        <ItemsControl ItemsSource="{Binding Pings}" Margin="0,0,0,6">
+                                            <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                                                <Setter Property="Margin" Value="0,0,0,4"/>
+                                                <Setter Property="Visibility" Value="{Binding IsShown, Converter={StaticResource BoolToVis}}"/>
+                                            </Style>
+                                            </ItemsControl.ItemContainerStyle>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource CardButton}"
+                                                            Margin="0"
+                                                            HorizontalAlignment="Left"
+                                                            ToolTip="{Binding Tip}"
+                                                            Command="{Binding DataContext.SelectMetricCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding Name}">
+                                                        <Border Style="{StaticResource PingChip}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Ellipse Style="{StaticResource StatusDot}" Width="6" Height="6"/>
+                                                                <TextBlock Text="{Binding PingLabel}"
+                                                                           Margin="5,0,0,0"
+                                                                           FontSize="11"
+                                                                           Foreground="{StaticResource Muted}"
+                                                                           VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding CurrentText}"
+                                                                           Style="{StaticResource PingValue}"
+                                                                           Margin="4,0,0,0"/>
+                                                                <TextBlock Text="{Binding Unit}"
+                                                                           Margin="3,0,0,0"
+                                                                           FontSize="10"
+                                                                           Foreground="{StaticResource Muted}"
+                                                                           VerticalAlignment="Center"
+                                                                           Visibility="{Binding ShowUnit, Converter={StaticResource BoolToVis}}"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding Groups}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               Style="{StaticResource GroupTitle}"
+                                                               Margin="2,4,0,6"/>
+                                                    <ItemsControl ItemsSource="{Binding Cards}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Style="{StaticResource CardButton}"
+                                                                        Margin="0,0,0,6"
+                                                                        HorizontalAlignment="Stretch"
+                                                                        Visibility="{Binding IsShown, Converter={StaticResource BoolToVis}}"
+                                                                        ToolTip="{Binding Tip}"
+                                                                        Command="{Binding DataContext.SelectMetricCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        CommandParameter="{Binding Name}">
+                                                                    <Border Style="{StaticResource MetricTile}">
+                                                                        <Grid>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                                <ColumnDefinition Width="64"/>
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <Grid.RowDefinitions>
+                                                                                <RowDefinition Height="Auto"/>
+                                                                                <RowDefinition Height="Auto"/>
+                                                                            </Grid.RowDefinitions>
+                                                                            <StackPanel Margin="0,0,6,0">
+                                                                                <TextBlock Text="{Binding Title}"
+                                                                                           FontSize="11"
+                                                                                           Foreground="{StaticResource Muted}"
+                                                                                           TextTrimming="CharacterEllipsis"/>
+                                                                                <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                                                                    <TextBlock Text="{Binding CurrentText}"
+                                                                                               Style="{StaticResource CurrentValue}"
+                                                                                               FontSize="16"/>
+                                                                                    <TextBlock Text="{Binding Unit}"
+                                                                                               Margin="4,5,0,0"
+                                                                                               FontSize="10"
+                                                                                               Foreground="{StaticResource Muted}"
+                                                                                               Visibility="{Binding ShowUnit, Converter={StaticResource BoolToVis}}"/>
+                                                                                </StackPanel>
+                                                                                <TextBlock Text="{Binding LimitText}"
+                                                                                           Margin="0,1,0,0"
+                                                                                           FontSize="10"
+                                                                                           Foreground="{StaticResource Muted}"
+                                                                                           TextTrimming="CharacterEllipsis"
+                                                                                           Visibility="{Binding HasLimit, Converter={StaticResource BoolToVis}}"/>
+                                                                            </StackPanel>
+                                                                            <lvc:CartesianChart Grid.Column="1"
+                                                                                                Height="32"
+                                                                                                VerticalAlignment="Center"
+                                                                                                Background="Transparent"
+                                                                                                Series="{Binding SparkSeries}"
+                                                                                                XAxes="{Binding SparkXAxes}"
+                                                                                                YAxes="{Binding SparkYAxes}"
+                                                                                                DrawMargin="{Binding SparkMargin}"
+                                                                                                TooltipPosition="Hidden"
+                                                                                                LegendPosition="Hidden"
+                                                                                                AnimationsSpeed="0:0:0"
+                                                                                                ZoomMode="None"
+                                                                                                IsHitTestVisible="False"/>
+                                                                            <TextBlock Grid.Row="1"
+                                                                                       Grid.ColumnSpan="2"
+                                                                                       Text="{Binding StatusText}"
+                                                                                       Style="{StaticResource StatusText}"
+                                                                                       FontSize="10"
+                                                                                       Margin="0,3,0,0"
+                                                                                       TextWrapping="Wrap"/>
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <GridSplitter x:Name="PaneSplit"
+                              Grid.Column="1"
+                              Style="{StaticResource PaneSplitter}"
+                              Visibility="Collapsed"/>
+
+                <Border x:Name="ChartHost"
+                        Grid.Column="2"
+                        Visibility="Collapsed"
+                        Background="{StaticResource BgElevated}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="14"
+                        Margin="0,0,14,12"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding ChartTitle}" FontSize="18" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding ChartRangeText}"
+                                           Margin="0,4,0,0"
+                                           FontSize="12"
+                                           Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding ChartLimitText}"
+                                           Margin="0,2,0,0"
+                                           FontSize="12"
+                                           Foreground="{StaticResource Muted}"
+                                           Visibility="{Binding ChartHasLimit, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="{Binding ChartStatusText}"
+                                           Margin="0,4,0,0"
+                                           FontSize="12"
+                                           Visibility="{Binding ChartShowStatus, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource Critical}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ChartStale}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource Stale}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ChartValueText}" Style="{StaticResource ChartValue}"/>
+                                <TextBlock Text="{Binding ChartUnit}"
+                                           Margin="6,12,0,0"
+                                           FontSize="14"
+                                           Foreground="{StaticResource Muted}"
+                                           Visibility="{Binding ChartHasUnit, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl Grid.Row="1" Margin="0,14,0,8" ItemsSource="{Binding Periods}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource PeriodButton}"
+                                            Content="{Binding Label}"
+                                            Command="{Binding DataContext.SelectPeriodCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Key}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <lvc:CartesianChart Grid.Row="2"
+                                            Background="Transparent"
+                                            Series="{Binding ChartSeries}"
+                                            XAxes="{Binding ChartXAxes}"
+                                            YAxes="{Binding ChartYAxes}"
+                                            TooltipPosition="Top"
+                                            LegendPosition="Hidden"
+                                            FindingStrategy="CompareOnlyXTakeClosest"
+                                            AnimationsSpeed="0:0:0"
+                                            ZoomMode="None"
+                                            TooltipTextPaint="{Binding TooltipTextPaint}"
+                                            TooltipBackgroundPaint="{Binding TooltipBackgroundPaint}"/>
+
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,10,0,0">
+                            <Ellipse Width="8" Height="8" Fill="{StaticResource Accent}" Margin="0,0,6,0"/>
+                            <TextBlock Text="значение" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                            <Line X1="0" X2="18" Stroke="{StaticResource Stale}" StrokeThickness="2" StrokeDashArray="2 1.4"
+                                  VerticalAlignment="Center" Margin="0,0,6,0"
+                                  Visibility="{Binding ChartShowsLimitLine, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="порог" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,16,0" VerticalAlignment="Center"
+                                       Visibility="{Binding ChartShowsLimitLine, Converter={StaticResource BoolToVis}}"/>
+                            <Ellipse Width="8" Height="8" Fill="{StaticResource Critical}" Margin="0,0,6,0"/>
+                            <TextBlock Text="критично" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <TextBlock Grid.ColumnSpan="3"
+                           Text="Все показатели скрыты. Откройте настройки и отметьте, что выводить."
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="24"
+                           FontSize="14"
+                           Foreground="{StaticResource Muted}"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Panel.ZIndex="2"
+                           Visibility="{Binding HasVisibleServers, Converter={StaticResource BoolToVisInv}}"/>
+            </Grid>
+            <Border Background="{StaticResource Bg}"
+                    Visibility="{Binding IsSettingsOpen, Converter={StaticResource BoolToVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel MaxWidth="640" Margin="28,8,28,24" HorizontalAlignment="Center">
+                        <TextBlock Text="Настройки" FontSize="20" FontWeight="SemiBold"/>
+                        <TextBlock Text="Подключение"
+                                   Margin="0,18,0,4"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock Text="Адрес и токен сохраняются на этом компьютере. Запросы к API подключим следующим шагом, пока на экране демонстрационные данные."
+                                   Margin="0,0,0,14"
+                                   FontSize="12"
+                                   Foreground="{StaticResource Muted}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="Адрес API" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding SettingsForm.ApiBaseUrl, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource FieldBox}"
+                                 Margin="0,0,0,12"/>
+                        <TextBlock Text="Токен" Style="{StaticResource FieldLabel}"/>
+                        <PasswordBox Style="{StaticResource SecretBox}"
+                                     Margin="0,0,0,4"
+                                     infra:PasswordBoxAssistant.BindPassword="True"
+                                     infra:PasswordBoxAssistant.BoundPassword="{Binding SettingsForm.ApiToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Ключ с типом monitoring и направлением in."
+                                   Margin="0,0,0,12"
+                                   FontSize="12"
+                                   Foreground="{StaticResource Muted}"/>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Интервал обновления, сек" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding SettingsForm.RefreshSecondsText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FieldBox}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Таймаут запроса, сек" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding SettingsForm.TimeoutSecondsText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FieldBox}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Что показывать"
+                                   Margin="0,22,0,4"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock Text="Одинаково для всех серверов. Скрытый показатель пропадает из столбца и из строки пинга."
+                                   Margin="0,0,0,8"
+                                   FontSize="12"
+                                   Foreground="{StaticResource Muted}"
+                                   TextWrapping="Wrap"/>
+                        <ItemsControl ItemsSource="{Binding SettingsForm.Groups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,8,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource GroupTitle}" Margin="0,0,0,4"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="Все"
+                                                        Style="{StaticResource LinkButton}"
+                                                        Command="{Binding SelectAllCommand}"/>
+                                                <Button Content="Ничего"
+                                                        Style="{StaticResource LinkButton}"
+                                                        Command="{Binding SelectNoneCommand}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Options}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Content="{Binding Title}"
+                                                              IsChecked="{Binding IsChecked}"
+                                                              Style="{StaticResource OptionCheck}"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{Binding SettingsForm.ErrorText}"
+                                   Margin="0,8,0,0"
+                                   FontSize="12"
+                                   Foreground="{StaticResource Critical}"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding SettingsForm.HasError, Converter={StaticResource BoolToVis}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Button Content="Сохранить"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding SaveSettingsCommand}"/>
+                            <Button Content="Отмена"
+                                    Style="{StaticResource GhostButton}"
+                                    Command="{Binding CancelSettingsCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

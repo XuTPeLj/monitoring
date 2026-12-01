@@ -1,0 +1,7 @@
+{
+  "title": "Диски",
+  "command": "Get-PSDrive -PSProvider FileSystem | Select-Object -ExpandProperty Name",
+  "intervalSeconds": 60,
+  "timeoutSeconds": 20,
+  "display": "lines"
+}

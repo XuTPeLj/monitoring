@@ -1,0 +1,7 @@
+{
+  "title": "Процессы",
+  "command": "(Get-Process).Count",
+  "intervalSeconds": 15,
+  "timeoutSeconds": 20,
+  "display": "number"
+}

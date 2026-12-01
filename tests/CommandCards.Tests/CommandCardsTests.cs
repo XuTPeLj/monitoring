@@ -1,0 +1,372 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
+namespace CommandCards.Tests;
+
+public class CommandCardsTests
+{
+    [Fact]
+    public void File_names_sort_numbers_inside_the_text()
+    {
+        Assert.True(FileNameOrder.Compare("a-2.json", "a-10.json") < 0);
+        Assert.True(FileNameOrder.Compare("a.json", "b.json") < 0);
+        Assert.True(FileNameOrder.Compare("b.json", "a-2.json") > 0);
+        Assert.Equal(0, FileNameOrder.Compare("A.json", "a.json"));
+    }
+
+    [Fact]
+    public void Load_reads_json_files_in_name_order_and_keeps_a_broken_one()
+    {
+        var folder = NewFolder();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "note.txt"), "no");
+            File.WriteAllText(Path.Combine(folder, "b.json"), "{}");
+            File.WriteAllText(Path.Combine(folder, "a-10.json"), """{"title":"десять","display":"number"}""");
+            File.WriteAllText(Path.Combine(folder, "a-2.json"), "{");
+
+            var cards = CardFolder.Load(folder);
+
+            Assert.Equal(["a-2.json", "a-10.json", "b.json"], cards.Select(card => card.FileName));
+            Assert.Equal("Файл настроек не читается.", cards[0].LoadError);
+            Assert.Equal("десять", cards[1].Settings.Title);
+            Assert.Equal(DisplayKind.Number, cards[1].Settings.Display);
+            Assert.Equal("", cards[2].Settings.Command);
+            Assert.Equal(10, cards[2].Settings.IntervalSeconds);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Save_roundtrips_and_rename_removes_the_previous_file()
+    {
+        var folder = NewFolder();
+        try
+        {
+            var settings = new CardSettings("Имя", "Write-Output \"привет\"", 12, 15, DisplayKind.LastLine);
+            var path = CardFolder.Save(folder, "", "а.json", settings);
+            var loaded = CardFolder.Read(path);
+
+            Assert.Equal(settings, loaded.Settings);
+            Assert.Null(loaded.LoadError);
+
+            var renamed = CardFolder.Save(folder, path, "б.json", settings);
+            Assert.False(File.Exists(path));
+            Assert.Equal(settings, CardFolder.Read(renamed).Settings);
+            Assert.True(CardFolder.ExistsOther(folder, "", "б.json"));
+            Assert.False(CardFolder.ExistsOther(folder, renamed, "б.json"));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Form_checks_the_file_name_and_the_interval()
+    {
+        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.Text, out var settings, out var fileName, out var error));
+        Assert.Equal("карта.json", fileName);
+        Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.Text), settings);
+        Assert.Equal("", error);
+
+        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.Text, out _, out _, out error));
+        Assert.Contains("путь", error);
+
+        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.Text, out _, out _, out error));
+        Assert.Contains("Интервал", error);
+    }
+
+    [Fact]
+    public void Next_file_name_skips_an_existing_card()
+    {
+        var folder = NewFolder();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "карточка-01.json"), "{}");
+            Assert.Equal("карточка-02.json", CardFolder.NextFileName(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Samples_cover_every_display_and_match_the_repository_folder()
+    {
+        var kinds = CardFolder.Samples.Select(sample => sample.Settings.Display).ToHashSet();
+        Assert.Equal(
+            Enum.GetValues<DisplayKind>().OrderBy(kind => kind).ToArray(),
+            kinds.OrderBy(kind => kind).ToArray());
+
+        var folder = RepositoryCards();
+        Assert.NotNull(folder);
+        var loaded = CardFolder.Load(folder!);
+        Assert.Equal(CardFolder.Samples.Count, loaded.Count);
+        for (var i = 0; i < loaded.Count; i++)
+        {
+            Assert.Equal(CardFolder.Samples[i].FileName, loaded[i].FileName);
+            Assert.Equal(CardFolder.Samples[i].Settings, loaded[i].Settings);
+        }
+    }
+
+    [Fact]
+    public void Prepare_seeds_only_a_missing_folder()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "command-cards-" + Guid.NewGuid().ToString("N"));
+        var previous = Environment.GetEnvironmentVariable(CardFolder.EnvironmentVariable);
+        Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, folder);
+        try
+        {
+            Assert.Equal(5, CardFolder.Load(CardFolder.PrepareDirectory()).Count);
+            File.Delete(Path.Combine(folder, "01-время.json"));
+            CardFolder.PrepareDirectory();
+            Assert.Equal(4, CardFolder.Load(folder).Count);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, previous);
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Output_changes_with_the_display_mode()
+    {
+        var ok = new CommandResult(0, "a\n\nb\n", "err", false, false, null);
+        Assert.Equal("b", OutputFormat.Present(DisplayKind.LastLine, ok).Headline);
+        Assert.Equal(["a", "b", "err"], OutputFormat.Present(DisplayKind.Lines, ok).Lines);
+        Assert.Equal("a\n\nb\n\nerr", OutputFormat.Present(DisplayKind.Text, ok).Text);
+
+        var number = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "count: 12,5 items", "", false, false, null));
+        Assert.Equal("12,5", number.Headline);
+        Assert.True(number.Ok);
+
+        var missing = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "none", "", false, false, null));
+        Assert.Equal("—", missing.Headline);
+        Assert.Equal("Число не найдено", missing.Detail);
+
+        var failed = OutputFormat.Present(DisplayKind.Status, new CommandResult(2, "fail", "", false, false, null));
+        Assert.Equal("Ошибка 2", failed.State);
+        Assert.True(failed.Failed);
+        Assert.Equal("fail", failed.Detail);
+
+        var timed = OutputFormat.Present(DisplayKind.Text, new CommandResult(-1, "part", "", true, false, null));
+        Assert.Equal("Превышено время", timed.State);
+        Assert.Equal("part", timed.Text);
+        Assert.True(timed.Failed);
+
+        var cancelled = OutputFormat.Present(DisplayKind.Status, new CommandResult(-1, "", "", false, true, null));
+        Assert.Equal("Остановлено", cancelled.State);
+        Assert.False(cancelled.Failed);
+        Assert.False(cancelled.Ok);
+    }
+
+    [Fact]
+    public void Command_is_encoded_for_powershell()
+    {
+        var info = CommandRunner.Create("Write-Output 1");
+
+        Assert.Equal("powershell.exe", info.FileName);
+        Assert.False(info.UseShellExecute);
+        Assert.True(info.RedirectStandardOutput);
+        Assert.Contains("Write-Output 1", CommandRunner.ScriptOf(info));
+    }
+
+    [Fact]
+    public async Task Powershell_returns_text_and_an_exit_code()
+    {
+        var result = await CommandRunner.RunAsync("Write-Output 'привет'", 20, CancellationToken.None);
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("привет", result.Output);
+
+        var failed = await CommandRunner.RunAsync("exit 3", 20, CancellationToken.None);
+        Assert.Equal(3, failed.ExitCode);
+        Assert.Equal("Ошибка 3", OutputFormat.Present(DisplayKind.Status, failed).State);
+
+        var empty = await CommandRunner.RunAsync("   ", 5, CancellationToken.None);
+        Assert.Equal("Команда не задана.", empty.Failure);
+    }
+
+    [Fact]
+    public async Task Long_command_is_stopped_by_timeout_cancel_and_size()
+    {
+        var timed = await CommandRunner.RunAsync("Start-Sleep -Seconds 30", 2, CancellationToken.None);
+        Assert.True(timed.TimedOut);
+        Assert.False(timed.Cancelled);
+
+        using var cts = new CancellationTokenSource();
+        var running = CommandRunner.RunAsync("Start-Sleep -Seconds 30", 20, cts.Token);
+        cts.CancelAfter(400);
+        var cancelled = await running;
+        Assert.True(cancelled.Cancelled);
+
+        var big = await CommandRunner.RunAsync("'a' * 30000", 20, CancellationToken.None);
+        Assert.Contains("вывод обрезан", big.Output);
+        Assert.True(big.Output.Length < 30_000);
+    }
+
+    [Fact]
+    public void Window_wraps_cards_in_file_order_and_runs_once()
+    {
+        var folder = NewFolder();
+        var previous = Environment.GetEnvironmentVariable(CardFolder.EnvironmentVariable);
+        try
+        {
+            CardFolder.Save(folder, "", "c.json", new CardSettings("Три", "Write-Output 3", 30, 20, DisplayKind.Text));
+            CardFolder.Save(folder, "", "a.json", new CardSettings("Число", "Write-Output 7", 30, 20, DisplayKind.Number));
+            CardFolder.Save(folder, "", "d.json", new CardSettings("Четыре", "Write-Output 4", 30, 20, DisplayKind.Lines));
+            CardFolder.Save(folder, "", "b.json", new CardSettings("Два", "Write-Output 2", 30, 20, DisplayKind.Status));
+            Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, folder);
+
+            Exception? error = null;
+            var thread = new Thread(() =>
+            {
+                Application? application = null;
+                MainWindow? window = null;
+                try
+                {
+                    application = new Application();
+                    window = new MainWindow
+                    {
+                        Width = 760,
+                        Height = 400,
+                        ShowInTaskbar = false
+                    };
+                    window.Show();
+                    window.UpdateLayout();
+
+                    Assert.Equal(["a.json", "b.json", "c.json", "d.json"], window.Cards.Select(card => card.FileName));
+
+                    var cards = Find<Border>(window).Where(border => Equals(border.Tag, "card")).ToList();
+                    Assert.Equal(4, cards.Count);
+                    Point Of(string name)
+                    {
+                        var border = cards.Single(item => ((CardModel)item.DataContext).FileName == name);
+                        return border.TranslatePoint(new Point(0, 0), window);
+                    }
+
+                    var first = Of("a.json");
+                    var second = Of("b.json");
+                    var third = Of("c.json");
+                    Assert.True(second.X > first.X + 200, $"x {first.X} {second.X}");
+                    Assert.True(Math.Abs(first.Y - second.Y) < 3, $"y {first.Y} {second.Y}");
+                    Assert.True(third.Y > first.Y + 40, $"wrap {first.Y} {third.Y}");
+                    Assert.Equal(ScrollBarVisibility.Disabled, window.BoardScroll.HorizontalScrollBarVisibility);
+                    Assert.Equal(ScrollBarVisibility.Auto, window.BoardScroll.VerticalScrollBarVisibility);
+                    Assert.True(window.BoardScroll.ScrollableHeight > 0, $"scroll {window.BoardScroll.ScrollableHeight} extent {window.BoardScroll.ExtentHeight} view {window.BoardScroll.ViewportHeight}");
+
+                    var run = Find<Button>(window).First(button =>
+                        Equals(button.Content, "Выполнить") && ReferenceEquals(button.DataContext, window.Cards[0]));
+                    Assert.Equal("Настроить", Find<Button>(window).First(button => Equals(button.Content, "Настроить")).Content);
+                    Assert.False(window.IsAutomatic);
+
+                    var frame = new DispatcherFrame();
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+                    timer.Tick += (_, _) => frame.Continue = false;
+                    var card = window.Cards[0];
+                    card.PropertyChanged += (_, _) =>
+                    {
+                        if (!card.IsRunning && card.HasResult)
+                            frame.Continue = false;
+                    };
+                    timer.Start();
+                    run.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Dispatcher.PushFrame(frame);
+                    timer.Stop();
+
+                    Assert.False(card.IsRunning);
+                    Assert.True(card.Headline == "7", $"{card.Headline} / {card.StateLabel} / {card.BodyText}");
+                    Assert.Equal("Готово", card.StateLabel);
+
+                    var dialog = new SettingsWindow(
+                        folder,
+                        card.FilePath,
+                        card.FileName,
+                        card.Settings,
+                        allowDelete: true)
+                    {
+                        Owner = window
+                    };
+                    dialog.Show();
+                    dialog.UpdateLayout();
+                    Assert.Equal("a.json", dialog.FileNameBox.Text);
+                    Assert.Equal("Число", dialog.TitleBox.Text);
+                    Assert.Equal("Write-Output 7", dialog.CommandBox.Text);
+                    Assert.Equal("30", dialog.IntervalBox.Text);
+                    Assert.Equal("20", dialog.TimeoutBox.Text);
+                    Assert.Equal(DisplayKind.Number, dialog.DisplayBox.SelectedValue);
+                    Assert.Equal(5, dialog.DisplayBox.Items.Count);
+                    dialog.Close();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+                finally
+                {
+                    window?.Close();
+                    application?.Shutdown();
+                    Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+            });
+
+            thread.IsBackground = true;
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(45)), error?.ToString());
+            Assert.Null(error?.ToString());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, previous);
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, true);
+        }
+    }
+
+    private static string NewFolder()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "command-cards-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    private static string? RepositoryCards()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Monitoring.slnx")))
+                return Path.Combine(dir.FullName, "src", "CommandCards", "cards");
+
+            dir = dir.Parent;
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+                yield return match;
+
+            foreach (var nested in Find<T>(child))
+                yield return nested;
+        }
+    }
+}

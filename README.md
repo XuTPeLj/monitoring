@@ -1,12 +1,13 @@
 # Мониторинг
 
-Решение на .NET 8 для Windows. В нём три отдельные программы:
+Решение на .NET 8 для Windows. В нём четыре отдельные программы:
 
 | Проект | Что делает |
 | --- | --- |
 | `src/MonitoringWidget` | Окно дежурного: серверы, показатели, график, настройки, трей. Сейчас данные демонстрационные. |
 | `src/TopReport` | Окно со снимками `top`: история слева, текст выбранной точки справа. |
 | `src/ChartBoilerplate` | Окно с графиком: раз в секунду добавляется новое значение. |
+| `src/CommandCards` | Окно карточек: каждая читает свой JSON из папки настроек, выполняет команду и показывает результат. |
 
 Тесты лежат в `tests/` — по проекту на каждую программу.
 
@@ -26,17 +27,19 @@ SDK лежит в профиле пользователя. Команды ниж
 
 ## Собрать
 
-Виджет и `TopReport` собираются так:
+Виджет, `TopReport` и карточки собираются так:
 
 ```powershell
 & "$env:USERPROFILE\.dotnet\dotnet.exe" build src/MonitoringWidget/MonitoringWidget.csproj
 & "$env:USERPROFILE\.dotnet\dotnet.exe" build src/TopReport/TopReport.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" build src/CommandCards/CommandCards.csproj
 ```
 
 Готовые файлы:
 
 - `src/MonitoringWidget/bin/Debug/net8.0-windows/MonitoringWidget.exe`
 - `src/TopReport/bin/Debug/net8.0/TopReport.exe`
+- `src/CommandCards/bin/Debug/net8.0/CommandCards.exe`
 
 Эти exe рассчитаны на установленный runtime. Запускайте их командами из разделов ниже.
 
@@ -75,6 +78,19 @@ $env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
 
 Команда лежит рядом с exe в `command.ps1`. Сборка этот файл не меняет, он меняется только если его правите вы. История: `src/TopReport/history`. Подробности в `readme.top.md`.
 
+### Карточки команд
+
+```powershell
+$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+.\src\CommandCards\bin\Debug\net8.0\CommandCards.exe
+```
+
+Папка настроек: `src/CommandCards/cards`. Один файл JSON — одна карточка. Порядок на экране — по имени файла. Если карточки не помещаются в строку, они переносятся на следующую, окно прокручивается вниз.
+
+В файле название, команда PowerShell, интервал в секундах, таймаут и способ вывода: текст, последняя строка, число, список строк или код выхода. «Настроить» открывает эти поля и записывает тот же JSON. «Выполнить» запускает команду один раз и показывает результат на карточке. «Автоматически запускать» повторяет команды по интервалу каждой карточки. «Остановить» прекращает повтор и прерывает текущий запуск.
+
+Другая папка задаётся переменной `COMMANDCARDS_DIR`. Если рядом с программой нет `CommandCards.csproj` и переменная не задана, файлы лежат в `%LocalAppData%\CommandCards\cards`.
+
 ### График
 
 Из SDK, без предварительной публикации:
@@ -91,6 +107,7 @@ $env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
 & "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/MonitoringWidget.Tests/MonitoringWidget.Tests.csproj
 & "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/TopReport.Tests/TopReport.Tests.csproj
 & "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/ChartBoilerplate.Tests/ChartBoilerplate.Tests.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/CommandCards.Tests/CommandCards.Tests.csproj
 ```
 
-Тесты не открывают трей и не вызывают настоящий `top`.
+Тесты не открывают трей и не вызывают настоящий `top`. Тесты карточек запускают короткий PowerShell.

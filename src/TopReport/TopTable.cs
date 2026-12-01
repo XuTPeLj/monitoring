@@ -127,11 +127,12 @@ internal sealed class TopTable
     {
         var matches = Token.Matches(header);
         var columns = new List<TopColumn>(matches.Count);
+        var start = 0;
         for (var i = 0; i < matches.Count; i++)
         {
-            var start = matches[i].Index;
-            var end = i + 1 < matches.Count ? matches[i + 1].Index : int.MaxValue;
+            var end = i + 1 == matches.Count ? int.MaxValue : matches[i].Index + matches[i].Length;
             columns.Add(new TopColumn(matches[i].Value, start, end));
+            start = end == int.MaxValue ? start : end;
         }
 
         return columns;

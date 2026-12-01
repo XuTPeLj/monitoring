@@ -211,6 +211,10 @@ public class TopReportTests : IDisposable
         Assert.Equal(["PID", "USER", "PR", "NI", "VIRT", "RES", "SHR", "S", "%CPU", "%MEM", "TIME+", "COMMAND"], table.Columns.Select(column => column.Name));
         Assert.Equal("6", table.Processes[0].Cells[0]);
         Assert.Equal("root", table.Processes[0].Cells[1]);
+        Assert.Equal("4320", Cell(table, 0, "VIRT"));
+        Assert.Equal("2428", Cell(table, 0, "RES"));
+        Assert.Equal("0.0", Cell(table, 0, "%MEM"));
+        Assert.Equal("80:22.17", Cell(table, 0, "TIME+"));
         Assert.Equal("init", table.Processes[0].Cells[^1]);
         Assert.Equal(RowTone.Running, table.Processes[0].Tone);
         Assert.Equal(RowTone.Normal, table.Processes[1].Tone);
@@ -223,6 +227,22 @@ public class TopReportTests : IDisposable
         Assert.Equal(
             "6\tinit" + Environment.NewLine + "1\tsystemd",
             TopTable.FormatRows([table.Processes[0], table.Processes[1]], [0, table.Columns.Count - 1]));
+
+        var wide = TopTable.Parse(
+            """
+              PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+                6 root      20   0    4320   2428   1792 S   0.0   0.0 101:22.17 init
+            """);
+        Assert.NotNull(wide);
+        Assert.Equal("0.0", Cell(wide, 0, "%MEM"));
+        Assert.Equal("101:22.17", Cell(wide, 0, "TIME+"));
+        Assert.Equal("2428", Cell(wide, 0, "RES"));
+    }
+
+    private static string Cell(TopTable table, int row, string column)
+    {
+        var index = table.Columns.Select((item, number) => (item, number)).First(pair => pair.item.Name == column).number;
+        return table.Processes[row].Cells[index];
     }
 
     [Fact]

@@ -115,6 +115,20 @@ public class TopReportTests : IDisposable
     }
 
     [Fact]
+    public void Clear_deletes_snapshot_files_and_leaves_other_files()
+    {
+        File.WriteAllText(Path.Combine(_directory, "ignore.txt"), "no");
+        File.WriteAllText(Path.Combine(_directory, "20261201-140802-000.txt"), "second");
+        File.WriteAllText(Path.Combine(_directory, "20261201-140801-100.txt"), "first");
+
+        var removed = HistoryArchive.Clear();
+
+        Assert.Equal(2, removed);
+        Assert.Empty(HistoryArchive.Load());
+        Assert.Equal("no", File.ReadAllText(Path.Combine(_directory, "ignore.txt")));
+    }
+
+    [Fact]
     public void Save_writes_a_file_that_load_can_read()
     {
         var path = HistoryArchive.Save("top output");

@@ -287,6 +287,28 @@ public partial class MainWindow : Window
             ShowIndex(row.Index);
     }
 
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        if (_points.Count == 0)
+        {
+            StatusLine.Text = "Список уже пуст.";
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            this,
+            $"Удалить файлы снимков: {_points.Count}?",
+            "Очистить",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
+        var removed = HistoryArchive.Clear();
+        Reload();
+        StatusLine.Text = $"Удалено файлов: {removed}.";
+    }
+
     private void Once_Click(object sender, RoutedEventArgs e) => BeginCapture(save: true);
 
     private void StartAuto_Click(object sender, RoutedEventArgs e) => StartAuto();

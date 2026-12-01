@@ -35,6 +35,18 @@ internal static class HistoryArchive
         return points;
     }
 
+    public static int Clear()
+    {
+        var removed = 0;
+        foreach (var point in Load())
+        {
+            File.Delete(point.FilePath);
+            removed++;
+        }
+
+        return removed;
+    }
+
     public static IReadOnlyList<int> Find(IReadOnlyList<HistoryPoint> points, string query)
     {
         if (int.TryParse(query, NumberStyles.None, CultureInfo.InvariantCulture, out var number)

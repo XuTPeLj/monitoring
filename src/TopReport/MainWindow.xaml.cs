@@ -256,7 +256,7 @@ public partial class MainWindow : Window
     private string PositionLabel(int index)
     {
         var point = _points[index];
-        return $"{index + 1} / {_points.Count}   {point.TakenAt:yyyy-MM-dd HH:mm:ss.fff}";
+        return $"{_points.Count - index} / {_points.Count}   {point.TakenAt:yyyy-MM-dd HH:mm:ss.fff}";
     }
 
     private double IntervalSeconds()

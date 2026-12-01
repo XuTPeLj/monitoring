@@ -107,11 +107,13 @@ public class TopReportTests : IDisposable
             new HistoryPoint("20261201-140802-000.txt", new DateTime(2026, 12, 1, 14, 8, 2))
         };
 
-        Assert.Equal([0], HistoryArchive.Find(points, "1"));
+        Assert.Equal([1], HistoryArchive.Find(points, "1"));
+        Assert.Equal([0], HistoryArchive.Find(points, "2"));
         Assert.Equal([1], HistoryArchive.Find(points, "14:08:02"));
         Assert.Equal([0, 1], HistoryArchive.Find(points, "14:08"));
         Assert.Empty(HistoryArchive.Find(points, "99"));
-        Assert.Contains("140801", HistoryArchive.Describe(points, 0));
+        Assert.StartsWith("   2", HistoryArchive.Describe(points, 0));
+        Assert.StartsWith("   1", HistoryArchive.Describe(points, 1));
     }
 
     [Fact]

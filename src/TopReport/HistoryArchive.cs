@@ -52,7 +52,7 @@ internal static class HistoryArchive
         if (int.TryParse(query, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
             && number >= 1
             && number <= points.Count)
-            return [number - 1];
+            return [points.Count - number];
 
         var hits = new List<int>();
         for (var i = 0; i < points.Count; i++)
@@ -73,7 +73,7 @@ internal static class HistoryArchive
     public static string Describe(IReadOnlyList<HistoryPoint> points, int index)
     {
         var point = points[index];
-        return $"{index + 1,4}  {point.TakenAt:yyyy-MM-dd HH:mm:ss.fff}  {Path.GetFileName(point.FilePath)}";
+        return $"{points.Count - index,4}  {point.TakenAt:yyyy-MM-dd HH:mm:ss.fff}  {Path.GetFileName(point.FilePath)}";
     }
 
     public static string DirectoryPath()

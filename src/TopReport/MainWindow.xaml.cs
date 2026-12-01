@@ -29,7 +29,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _timer = new DispatcherTimer();
-        _timer.Tick += (_, _) => BeginCapture(save: false);
+        _timer.Tick += (_, _) => BeginCapture(save: true);
         RefreshTitle();
         Reload();
     }
@@ -59,8 +59,8 @@ public partial class MainWindow : Window
         _timer.Interval = TimeSpan.FromSeconds(IntervalSeconds());
         _timer.Start();
         UpdateAutoButtons();
-        StatusLine.Text = "Автообновление. В историю пишется только «Запустить один раз».";
-        BeginCapture(save: false);
+        StatusLine.Text = "Автообновление.";
+        BeginCapture(save: true);
     }
 
     public void StopAuto()
@@ -103,11 +103,8 @@ public partial class MainWindow : Window
             var capture = await TopLaunch.CaptureAsync(onCommand: index =>
                 Dispatcher.Invoke(() => RefreshTitle(index)));
             output = capture.Output;
-            if (capture.ExitCode == 0 && output.Length > 0)
-            {
-                if (save)
-                    HistoryArchive.Save(output);
-            }
+            if (capture.ExitCode == 0 && output.Length > 0 && save)
+                HistoryArchive.Save(output);
             else if (capture.Errors.Count > 0)
                 error = string.Join(Environment.NewLine, capture.Errors);
             else if (capture.ExitCode != 0)
@@ -120,15 +117,15 @@ public partial class MainWindow : Window
             error = ex.Message;
         }
 
-        if (save)
+        if (save && error is null && output.Length > 0)
             Reload();
         else if (output.Length > 0)
             ShowText(output);
 
         if (error is not null)
             StatusLine.Text = error;
-        else if (!save && output.Length > 0)
-            StatusLine.Text = "Автообновление. В историю пишется только «Запустить один раз».";
+        else if (_auto && save && output.Length > 0 && _points.Count > 0)
+            StatusLine.Text = $"{PositionLabel(0)}  автообновление";
 
         _capturing = false;
         RefreshTitle();
@@ -142,6 +139,7 @@ public partial class MainWindow : Window
         for (var i = 0; i < _points.Count; i++)
             rows.Add(new HistoryRow(i, HistoryArchive.Describe(_points, i)));
 
+        PointList.ItemsSource = null;
         PointList.ItemsSource = rows;
         if (rows.Count == 0)
         {

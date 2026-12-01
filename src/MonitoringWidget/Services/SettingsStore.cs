@@ -18,14 +18,18 @@ public static class SettingsStore
         "MonitoringWidget",
         "settings.json");
 
-    public static AppSettings Load()
+    public static AppSettings Load() => LoadFile(FilePath);
+
+    public static void Save(AppSettings settings) => SaveFile(settings, FilePath);
+
+    internal static AppSettings LoadFile(string filePath)
     {
         try
         {
-            if (!File.Exists(FilePath))
+            if (!File.Exists(filePath))
                 return new AppSettings();
 
-            var json = File.ReadAllText(FilePath);
+            var json = File.ReadAllText(filePath);
             var settings = JsonSerializer.Deserialize<AppSettings>(json, Options) ?? new AppSettings();
             settings.VisibleMetrics ??= new Dictionary<string, bool>(StringComparer.Ordinal);
             settings.ApiBaseUrl ??= string.Empty;
@@ -42,12 +46,12 @@ public static class SettingsStore
         }
     }
 
-    public static void Save(AppSettings settings)
+    internal static void SaveFile(AppSettings settings, string filePath)
     {
-        var directory = Path.GetDirectoryName(FilePath);
+        var directory = Path.GetDirectoryName(filePath);
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, Options));
+        File.WriteAllText(filePath, JsonSerializer.Serialize(settings, Options));
     }
 }

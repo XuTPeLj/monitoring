@@ -1,5 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MonitoringWidget/MonitoringWidget.csproj" />
+    <Project Path="src/TopReport/TopReport.csproj" />
+    <Project Path="src/ChartBoilerplate/ChartBoilerplate.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MonitoringWidget.Tests/MonitoringWidget.Tests.csproj" />
+    <Project Path="tests/TopReport.Tests/TopReport.Tests.csproj" />
+    <Project Path="tests/ChartBoilerplate.Tests/ChartBoilerplate.Tests.csproj" />
   </Folder>
 </Solution>

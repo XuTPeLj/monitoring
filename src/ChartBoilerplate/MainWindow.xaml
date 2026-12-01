@@ -1,0 +1,48 @@
+<Window x:Class="ChartBoilerplate.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+        Title="График значения"
+        Width="760"
+        Height="480"
+        MinWidth="480"
+        MinHeight="320"
+        Background="#101820"
+        Foreground="#F2F6FA"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+            <TextBlock Text="Текущее значение"
+                       FontSize="16"
+                       VerticalAlignment="Center"
+                       Foreground="#8EA0B3"/>
+            <TextBlock x:Name="CurrentValueText"
+                       AutomationProperties.AutomationId="CurrentValue"
+                       Text="—"
+                       Margin="12,0,0,0"
+                       FontSize="32"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"/>
+            <TextBlock Text="обновление раз в секунду"
+                       Margin="16,10,0,0"
+                       FontSize="13"
+                       Foreground="#8EA0B3"
+                       VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <lvc:CartesianChart Grid.Row="1"
+                            Background="Transparent"
+                            Series="{Binding Series}"
+                            XAxes="{Binding XAxes}"
+                            YAxes="{Binding YAxes}"
+                            TooltipPosition="Top"
+                            LegendPosition="Hidden"
+                            AnimationsSpeed="0:0:0.15"/>
+    </Grid>
+</Window>

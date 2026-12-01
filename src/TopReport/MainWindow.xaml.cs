@@ -345,18 +345,14 @@ public partial class MainWindow : Window
         var box = new FrameworkElementFactory(typeof(TextBox));
         box.SetValue(TextBox.IsReadOnlyProperty, true);
         box.SetValue(TextBox.IsReadOnlyCaretVisibleProperty, true);
-        box.SetValue(TextBox.BorderThicknessProperty, new Thickness(0));
-        box.SetValue(TextBox.BackgroundProperty, Brushes.Transparent);
         box.SetValue(TextBox.FontFamilyProperty, new FontFamily("Consolas"));
         box.SetValue(TextBox.FontSizeProperty, 13.0);
         box.SetValue(TextBox.PaddingProperty, new Thickness(4, 1, 4, 1));
         box.SetValue(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center);
+        box.SetValue(TextBox.StyleProperty, CellTextStyle(highlight));
         box.SetBinding(TextBox.TextProperty, new Binding($"Cells[{index}]") { Mode = BindingMode.OneWay });
         if (highlight)
-        {
             box.SetValue(TextBox.FontWeightProperty, FontWeights.Bold);
-            box.SetValue(TextBox.ForegroundProperty, new SolidColorBrush(Color.FromRgb(180, 83, 9)));
-        }
 
         return new DataGridTemplateColumn
         {
@@ -365,6 +361,33 @@ public partial class MainWindow : Window
             ClipboardContentBinding = new Binding($"Cells[{index}]"),
             CellTemplate = new DataTemplate { VisualTree = box }
         };
+    }
+
+    private static Style CellTextStyle(bool highlight)
+    {
+        var style = new Style(typeof(TextBox));
+        style.Setters.Add(new Setter(TextBox.BackgroundProperty, Brushes.Transparent));
+        style.Setters.Add(new Setter(TextBox.BorderThicknessProperty, new Thickness(0)));
+        style.Setters.Add(new Setter(TextBox.ForegroundProperty, highlight
+            ? new SolidColorBrush(Color.FromRgb(180, 83, 9))
+            : Brushes.Black));
+        style.Setters.Add(new Setter(TextBox.CaretBrushProperty, Brushes.Black));
+        style.Setters.Add(new Setter(TextBox.SelectionBrushProperty, new SolidColorBrush(Color.FromRgb(253, 224, 71))));
+        style.Setters.Add(new Setter(TextBox.SelectionTextBrushProperty, Brushes.Black));
+
+        var selected = new DataTrigger
+        {
+            Binding = new Binding(nameof(DataGridCell.IsSelected))
+            {
+                RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DataGridCell), 1)
+            },
+            Value = true
+        };
+        selected.Setters.Add(new Setter(TextBox.BackgroundProperty, new SolidColorBrush(Color.FromRgb(29, 78, 216))));
+        selected.Setters.Add(new Setter(TextBox.ForegroundProperty, Brushes.White));
+        selected.Setters.Add(new Setter(TextBox.CaretBrushProperty, Brushes.White));
+        style.Triggers.Add(selected);
+        return style;
     }
 
     private void ProcessGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

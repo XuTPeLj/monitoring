@@ -227,11 +227,17 @@ public class TopReportTests : IDisposable
             {
                 window.Show();
                 window.UpdateLayout();
-                var cell = FindVisualChildren<TextBox>(window).First(box => box.Text == "init");
-                Assert.True(cell.IsReadOnly);
-                cell.Focus();
-                cell.Select(1, 3);
-                Assert.Equal("nit", cell.SelectedText);
+                    var cell = FindVisualChildren<TextBox>(window).First(box => box.Text == "init");
+                    Assert.True(cell.IsReadOnly);
+                    var grid = FindVisualChildren<DataGrid>(window).Single();
+                    grid.SelectedIndex = 0;
+                    window.UpdateLayout();
+                    var selected = Assert.IsType<SolidColorBrush>(cell.Background);
+                    Assert.Equal(Color.FromRgb(29, 78, 216), selected.Color);
+                    Assert.Equal(Colors.White, Assert.IsType<SolidColorBrush>(cell.Foreground).Color);
+                    cell.Focus();
+                    cell.Select(1, 3);
+                    Assert.Equal("nit", cell.SelectedText);
             }
             finally
             {

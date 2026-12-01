@@ -103,6 +103,7 @@
                 </Grid.RowDefinitions>
                 <TextBox x:Name="SummaryBlock"
                          IsReadOnly="True"
+                         IsReadOnlyCaretVisible="True"
                          BorderThickness="0"
                          Background="Transparent"
                          FontFamily="Consolas"
@@ -122,8 +123,9 @@
                           AlternatingRowBackground="{x:Null}"
                           FontFamily="Consolas"
                           FontSize="13"
-                          SelectionMode="Single"
-                          SelectionUnit="FullRow">
+                          SelectionMode="Extended"
+                          SelectionUnit="Cell"
+                          ClipboardCopyMode="ExcludeHeader">
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="White"/>
@@ -146,6 +148,7 @@
                          AutomationProperties.AutomationId="Snapshot"
                          Visibility="Collapsed"
                          IsReadOnly="True"
+                         IsReadOnlyCaretVisible="True"
                          FontFamily="Consolas"
                          FontSize="13"
                          AcceptsReturn="True"

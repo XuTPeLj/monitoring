@@ -1,11 +1,15 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace TopReport.Tests;
 
 public class TopReportTests : IDisposable
 {
+    private static readonly Dispatcher Ui = StartUi();
+
     private readonly string? _previousHistory;
     private readonly string _directory;
 
@@ -203,41 +207,105 @@ public class TopReportTests : IDisposable
     }
 
     [Fact]
+    public void Window_lets_a_cell_select_part_of_its_text()
+    {
+        File.WriteAllText(Path.Combine(_directory, "20261201-140802-000.txt"),
+            """
+            top - 15:23:36 up 1 min, 1 user, load average: 0.00, 0.00, 0.00
+
+              PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+                6 root      20   0    4320   2428   1792 R  40.0   0.0  80:22.17 init
+            """);
+
+        OnUi(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+                var cell = FindVisualChildren<TextBox>(window).First(box => box.Text == "init");
+                Assert.True(cell.IsReadOnly);
+                cell.Focus();
+                cell.Select(1, 3);
+                Assert.Equal("nit", cell.SelectedText);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public void Window_shows_the_newest_snapshot_and_jumps_to_an_older_one()
     {
         File.WriteAllText(Path.Combine(_directory, "20261201-140801-000.txt"), "old snapshot");
         File.WriteAllText(Path.Combine(_directory, "20261201-140802-000.txt"), "newest snapshot");
 
-        Exception? error = null;
+        OnUi(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                Assert.Contains("newest snapshot", window.SnapshotText);
+                window.GoTo("14:08:01");
+                Assert.Contains("old snapshot", window.SnapshotText);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static Dispatcher StartUi()
+    {
+        Dispatcher? dispatcher = null;
+        using var ready = new ManualResetEventSlim(false);
         var thread = new Thread(() =>
+        {
+            new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            dispatcher = Dispatcher.CurrentDispatcher;
+            ready.Set();
+            Dispatcher.Run();
+        });
+        thread.IsBackground = true;
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        ready.Wait();
+        return dispatcher ?? throw new InvalidOperationException("Окно тестов не запустилось.");
+    }
+
+    private static void OnUi(Action action)
+    {
+        Exception? error = null;
+        Ui.Invoke(() =>
         {
             try
             {
-                var application = new Application();
-                var window = new MainWindow();
-                try
-                {
-                    Assert.Contains("newest snapshot", window.SnapshotText);
-                    window.GoTo("14:08:01");
-                    Assert.Contains("old snapshot", window.SnapshotText);
-                }
-                finally
-                {
-                    window.Close();
-                    application.Shutdown();
-                    Dispatcher.CurrentDispatcher.InvokeShutdown();
-                }
+                action();
             }
             catch (Exception ex)
             {
                 error = ex;
             }
         });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
         Assert.Null(error?.ToString());
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+                yield return match;
+
+            foreach (var nested in FindVisualChildren<T>(child))
+                yield return nested;
+        }
     }
 
     private static CommandResult Show(

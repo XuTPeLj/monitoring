@@ -10,8 +10,6 @@ namespace TopReport;
 
 public partial class MainWindow : Window
 {
-    private static readonly Style HighlightCell = CreateHighlight();
-
     private readonly DispatcherTimer _timer;
     private readonly HashSet<string> _hidden = ColumnSettings.Load();
     private IReadOnlyList<HistoryPoint> _points = [];
@@ -231,16 +229,7 @@ public partial class MainWindow : Window
             if (_hidden.Contains(name))
                 continue;
 
-            var column = new DataGridTextColumn
-            {
-                Header = name,
-                Binding = new Binding($"Cells[{i}]") { Mode = BindingMode.OneWay },
-                Width = new DataGridLength(1, DataGridLengthUnitType.Auto)
-            };
-            if (name == highlight)
-                column.ElementStyle = HighlightCell;
-
-            ProcessGrid.Columns.Add(column);
+            ProcessGrid.Columns.Add(CopyableColumn(name, i, name == highlight));
         }
 
         ProcessGrid.ItemsSource = table.Processes;
@@ -343,12 +332,47 @@ public partial class MainWindow : Window
         }
     }
 
-    private static Style CreateHighlight()
+    private static DataGridTemplateColumn CopyableColumn(string name, int index, bool highlight)
     {
-        var style = new Style(typeof(TextBlock));
-        style.Setters.Add(new Setter(TextBlock.FontWeightProperty, FontWeights.Bold));
-        style.Setters.Add(new Setter(TextBlock.ForegroundProperty, new SolidColorBrush(Color.FromRgb(180, 83, 9))));
-        return style;
+        var box = new FrameworkElementFactory(typeof(TextBox));
+        box.SetValue(TextBox.IsReadOnlyProperty, true);
+        box.SetValue(TextBox.IsReadOnlyCaretVisibleProperty, true);
+        box.SetValue(TextBox.BorderThicknessProperty, new Thickness(0));
+        box.SetValue(TextBox.BackgroundProperty, Brushes.Transparent);
+        box.SetValue(TextBox.FontFamilyProperty, new FontFamily("Consolas"));
+        box.SetValue(TextBox.FontSizeProperty, 13.0);
+        box.SetValue(TextBox.PaddingProperty, new Thickness(4, 1, 4, 1));
+        box.SetValue(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center);
+        box.SetBinding(TextBox.TextProperty, new Binding($"Cells[{index}]") { Mode = BindingMode.OneWay });
+        box.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(CopyCell));
+        if (highlight)
+        {
+            box.SetValue(TextBox.FontWeightProperty, FontWeights.Bold);
+            box.SetValue(TextBox.ForegroundProperty, new SolidColorBrush(Color.FromRgb(180, 83, 9)));
+        }
+
+        return new DataGridTemplateColumn
+        {
+            Header = name,
+            Width = new DataGridLength(1, DataGridLengthUnitType.Auto),
+            ClipboardContentBinding = new Binding($"Cells[{index}]"),
+            CellTemplate = new DataTemplate { VisualTree = box }
+        };
+    }
+
+    private static void CopyCell(object sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox box || box.SelectionLength > 0)
+            return;
+
+        if (e.Key != Key.C || Keyboard.Modifiers != ModifierKeys.Control)
+            return;
+
+        if (box.Text.Length == 0)
+            return;
+
+        Clipboard.SetText(box.Text);
+        e.Handled = true;
     }
 
     private sealed class HistoryRow(int index, string title)

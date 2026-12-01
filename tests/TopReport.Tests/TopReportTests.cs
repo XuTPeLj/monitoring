@@ -1,3 +1,7 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+
 namespace TopReport.Tests;
 
 public class TopReportTests : IDisposable
@@ -20,20 +24,52 @@ public class TopReportTests : IDisposable
     }
 
     [Fact]
-    public void Launch_uses_wsl_when_top_is_missing_on_windows()
+    public void Command_file_is_created_once_and_keeps_a_later_edit()
     {
-        var throughWsl = TopLaunch.Create(["-b", "-n", "1"], topOnPath: false);
-        var direct = TopLaunch.Create(["-b", "-n", "1"], topOnPath: true);
+        var app = Path.Combine(_directory, "app");
+        var path = CommandFile.Ensure(app);
 
-        Assert.Equal("top", direct.FileName);
-        Assert.Equal(["-b", "-n", "1"], direct.ArgumentList);
-        Assert.Equal(["-b", "-n", "1", "-w", "200"], TopLaunch.DefaultArguments);
+        Assert.Equal(CommandFile.FileName, Path.GetFileName(path));
+        Assert.Contains("wsl.exe --cd / -e top -b -n 1 -w 200", File.ReadAllText(path));
 
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Equal("wsl.exe", throughWsl.FileName);
-            Assert.Equal(["--cd", "/", "-e", "top", "-b", "-n", "1"], throughWsl.ArgumentList);
-        }
+        File.WriteAllText(path, "ssh root@5.75.204.240 \"top -b -n 1 -w 200\"\n");
+        Assert.Equal(path, CommandFile.Ensure(app));
+        Assert.Contains("ssh root@5.75.204.240", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Title_lists_commands_and_marks_the_one_running()
+    {
+        var path = CommandFile.Ensure(Path.Combine(_directory, "title"));
+        File.WriteAllText(path, "# ssh root@5.75.204.240 \"top -b -n 1 -w 200\"\r\nwsl.exe --cd / -e top -b -n 1 -w 200\r\nssh root@5.75.204.240 \"top -b -n 1 -w 200\"\r\n");
+
+        var commands = CommandFile.ReadCommands(path);
+
+        Assert.Equal(
+            ["wsl.exe --cd / -e top -b -n 1 -w 200", "ssh root@5.75.204.240 \"top -b -n 1 -w 200\""],
+            commands);
+        Assert.Equal(
+            "wsl.exe --cd / -e top -b -n 1 -w 200  |  ssh root@5.75.204.240 \"top -b -n 1 -w 200\"",
+            CommandFile.Title(commands));
+        Assert.Equal(
+            "Выполняется: wsl.exe --cd / -e top -b -n 1 -w 200  |  ssh root@5.75.204.240 \"top -b -n 1 -w 200\"",
+            CommandFile.Title(commands, 0));
+        Assert.Equal(
+            "wsl.exe --cd / -e top -b -n 1 -w 200  |  Выполняется: ssh root@5.75.204.240 \"top -b -n 1 -w 200\"",
+            CommandFile.Title(commands, 1));
+    }
+
+    [Fact]
+    public void Script_runs_through_powershell()
+    {
+        var info = TopLaunch.CreateScript(@"D:\app\command.ps1");
+
+        Assert.Equal("powershell.exe", info.FileName);
+        Assert.Equal(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", @"D:\app\command.ps1"], info.ArgumentList);
+
+        var command = TopLaunch.CreateCommand("wsl.exe --cd / -e top -b -n 1 -w 200");
+        Assert.Equal("powershell.exe", command.FileName);
+        Assert.Equal(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "wsl.exe --cd / -e top -b -n 1 -w 200"], command.ArgumentList);
     }
 
     [Fact]
@@ -134,6 +170,74 @@ public class TopReportTests : IDisposable
         Assert.True(opened);
         Assert.Contains("Команда top не найдена.", result.Error);
         Assert.DoesNotContain("Сохранено:", result.Error);
+    }
+
+    [Fact]
+    public void Table_reads_columns_and_highlights_running_busy_and_zombie_rows()
+    {
+        var table = TopTable.Parse(
+            """
+            top - 15:23:36 up  7:12,  2 users,  load average: 0.26, 0.31, 0.33
+            Tasks:  46 total,   1 running,  45 sleeping,   0 stopped,   0 zombie
+
+              PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+                6 root      20   0    4320   2428   1792 R  40.0   0.0  80:22.17 init
+                1 root      20   0   23580  13656  10456 S   0.0   0.1   0:01.94 systemd
+              199 root      20   0    6860   2560   2432 Z   0.0   0.0   0:00.06 cron
+              200 root      20   0    7884   3712   3456 S   4.0   0.0   0:00.62 dbus
+            """);
+
+        Assert.NotNull(table);
+        Assert.Equal(["PID", "USER", "PR", "NI", "VIRT", "RES", "SHR", "S", "%CPU", "%MEM", "TIME+", "COMMAND"], table.Columns.Select(column => column.Name));
+        Assert.Equal("6", table.Processes[0].Cells[0]);
+        Assert.Equal("root", table.Processes[0].Cells[1]);
+        Assert.Equal("init", table.Processes[0].Cells[^1]);
+        Assert.Equal(RowTone.Running, table.Processes[0].Tone);
+        Assert.Equal(RowTone.Normal, table.Processes[1].Tone);
+        Assert.Equal(RowTone.Zombie, table.Processes[2].Tone);
+        Assert.Equal(RowTone.Busy, table.Processes[3].Tone);
+
+        var visible = TopTable.Visible(table.Columns, new HashSet<string> { "USER", "RES" });
+        Assert.Equal("PID", visible[0].Name);
+        Assert.DoesNotContain(visible, column => column.Name is "USER" or "RES");
+    }
+
+    [Fact]
+    public void Window_shows_the_newest_snapshot_and_jumps_to_an_older_one()
+    {
+        File.WriteAllText(Path.Combine(_directory, "20261201-140801-000.txt"), "old snapshot");
+        File.WriteAllText(Path.Combine(_directory, "20261201-140802-000.txt"), "newest snapshot");
+
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var application = new Application();
+                var window = new MainWindow();
+                try
+                {
+                    Assert.Contains("newest snapshot", window.SnapshotText);
+                    window.GoTo("14:08:01");
+                    Assert.Contains("old snapshot", window.SnapshotText);
+                }
+                finally
+                {
+                    window.Close();
+                    application.Shutdown();
+                    Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
+        Assert.Null(error?.ToString());
     }
 
     private static CommandResult Show(

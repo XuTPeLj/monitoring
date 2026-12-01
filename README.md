@@ -5,7 +5,7 @@
 | Проект | Что делает |
 | --- | --- |
 | `src/MonitoringWidget` | Окно дежурного: серверы, показатели, график, настройки, трей. Сейчас данные демонстрационные. |
-| `src/TopReport` | Снимает вывод команды `top`, сохраняет историю и позволяет открыть любую точку. |
+| `src/TopReport` | Окно со снимками `top`: история слева, текст выбранной точки справа. |
 | `src/ChartBoilerplate` | Окно с графиком: раз в секунду добавляется новое значение. |
 
 Тесты лежат в `tests/` — по проекту на каждую программу.
@@ -16,13 +16,7 @@
 - [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0), в том числе поддержка Windows Desktop (она входит в SDK).
 - Для `TopReport` ещё нужен WSL с командой `top` (`procps`).
 
-Проверьте, что SDK виден в терминале:
-
-```powershell
-dotnet --version
-```
-
-Если PowerShell пишет, что `dotnet` не найден, а SDK ставился в профиль пользователя, вызывайте его по полному пути. Дальше в командах вместо `dotnet` подставляйте этот путь:
+SDK лежит в профиле пользователя. Команды ниже вызывают его так:
 
 ```powershell
 & "$env:USERPROFILE\.dotnet\dotnet.exe" --version
@@ -35,8 +29,8 @@ dotnet --version
 Виджет и `TopReport` собираются так:
 
 ```powershell
-dotnet build src/MonitoringWidget/MonitoringWidget.csproj
-dotnet build src/TopReport/TopReport.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" build src/MonitoringWidget/MonitoringWidget.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" build src/TopReport/TopReport.csproj
 ```
 
 Готовые файлы:
@@ -44,12 +38,12 @@ dotnet build src/TopReport/TopReport.csproj
 - `src/MonitoringWidget/bin/Debug/net8.0-windows/MonitoringWidget.exe`
 - `src/TopReport/bin/Debug/net8.0/TopReport.exe`
 
-Эти exe рассчитаны на установленный runtime. Надёжный способ запуска — `dotnet run` из разделов ниже.
+Эти exe рассчитаны на установленный runtime. Запускайте их командами из разделов ниже.
 
 График собирается вместе с runtime, отдельно .NET на машине не нужен. Сборка для запуска двойным щелчком:
 
 ```powershell
-dotnet publish src/ChartBoilerplate/ChartBoilerplate.csproj -c Release
+& "$env:USERPROFILE\.dotnet\dotnet.exe" publish src/ChartBoilerplate/ChartBoilerplate.csproj -c Release
 ```
 
 Exe лежит здесь:
@@ -65,37 +59,38 @@ src/ChartBoilerplate/bin/Release/net8.0-windows/win-x64/publish/ChartBoilerplate
 ### Виджет мониторинга
 
 ```powershell
-dotnet run --project src/MonitoringWidget/MonitoringWidget.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" run --project src/MonitoringWidget/MonitoringWidget.csproj
 ```
 
 Окно встаёт у правого края экрана. Крестик прячет его в трей, выход — пункт «Выход» у иконки. Настройки пишутся в `%LocalAppData%\MonitoringWidget\settings.json`. Подзаголовок «демо» значит, что цифры генерируются локально и по адресу API не ходят.
 
 ### Вывод top
 
-Один снимок в консоль и в файл истории:
+Окно «Результаты top»:
 
 ```powershell
-dotnet run --project src/TopReport/TopReport.csproj
+$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+.\src\TopReport\bin\Debug\net8.0\TopReport.exe
 ```
 
-Файлы истории: `src/TopReport/history`. Та же программа сразу открывает просмотр: стрелки листают снимки, `g` переходит к номеру, `t` — ко времени, `q` закрывает окно. Подробности в `readme.top.md`.
+Команда лежит рядом с exe в `command.ps1`. Сборка этот файл не меняет, он меняется только если его правите вы. История: `src/TopReport/history`. Подробности в `readme.top.md`.
 
 ### График
 
 Из SDK, без предварительной публикации:
 
 ```powershell
-dotnet run --project src/ChartBoilerplate/ChartBoilerplate.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" run --project src/ChartBoilerplate/ChartBoilerplate.csproj
 ```
 
-Либо двойной щелчок по exe из папки `publish` после команды `dotnet publish` выше. Окно называется «График значения». Новое число появляется каждую секунду, на графике остаётся последняя минута.
+Либо двойной щелчок по exe из папки `publish` после команды `publish` выше. Окно называется «График значения». Новое число появляется каждую секунду, на графике остаётся последняя минута.
 
 ## Тесты
 
 ```powershell
-dotnet test tests/MonitoringWidget.Tests/MonitoringWidget.Tests.csproj
-dotnet test tests/TopReport.Tests/TopReport.Tests.csproj
-dotnet test tests/ChartBoilerplate.Tests/ChartBoilerplate.Tests.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/MonitoringWidget.Tests/MonitoringWidget.Tests.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/TopReport.Tests/TopReport.Tests.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/ChartBoilerplate.Tests/ChartBoilerplate.Tests.csproj
 ```
 
 Тесты не открывают трей и не вызывают настоящий `top`.

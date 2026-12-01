@@ -5,20 +5,17 @@
 ## 1. Как запускать
 
 ```powershell
-dotnet run --project src/TopReport/TopReport.csproj
+$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+.\src\TopReport\bin\Debug\net8.0\TopReport.exe
 ```
-
-Программа снимает `top`, сохраняет файл и сразу открывает историю. Стрелки листают снимки, `g` переходит к номеру, `t` — ко времени, `q` закрывает программу.
 
 ## 2. Как билдить
 
 ```powershell
-dotnet build src/TopReport/TopReport.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" build src/TopReport/TopReport.csproj
 ```
 
-```text
-src/TopReport/bin/Debug/net8.0/TopReport.exe
-```
+Готовый файл: `src/TopReport/bin/Debug/net8.0/TopReport.exe`
 
 ## Куда сохраняется история
 
@@ -30,32 +27,42 @@ D:\1\monitoring\monitoring\src\TopReport\history\20261201-140822-321.txt
 
 ## Подробности
 
-Запуск без аргументов выполняет `top -b -n 1 -w 200` и открывает последний снимок. Клавиши внутри программы: `←` `→` соседние снимки, `Ctrl+Home` `Ctrl+End` первый и последний, `g` номер, `t` время, `↑` `↓` `PgUp` `PgDn` `Home` `End` текст, `q` или `Esc` выход.
+Программа читает команду из файла рядом с exe, выполняет её, сохраняет вывод и сразу открывает историю.
+
+Файл команды: `src/TopReport/bin/Debug/net8.0/command.ps1`. Сборка его не меняет. Он меняется только если правите его сами. Поменяйте скрипт и запустите программу снова.
+
+Команда одного снимка:
+
+```text
+top -b -n 1 -w 200
+```
+
+Пример SSH:
+
+```text
+ssh root@5.75.204.240 "top -b -n 1 -w 200"
+```
+
+В заголовке окна перечислены команды из `command.ps1`. У той, которая выполняется, в начале стоит «Выполняется:». Открывается окно «Результаты top». «Запустить один раз» выполняет `command.ps1` и пишет снимок в историю. «Запустить автообновление» повторяет команду с заданным интервалом и не пишет каждый кадр в историю. «Остановить автообновление» останавливает повтор. «Найти в истории» переходит по номеру или времени. Слева список снимков, справа таблица. Галочки «Колонки» скрывают поля, «Подсветить» выделяет выбранную колонку жирным. Зелёная строка — процесс в состоянии R, жёлтая — %CPU от 1, красная — Z. `←` и `→` переключают соседние снимки, когда курсор не в поле поиска.
+
+`command.ps1` выполняется через PowerShell. Строки с `#` — комментарии.
 
 Сборка Release:
 
 ```powershell
-dotnet build src/TopReport/TopReport.csproj -c Release
+& "$env:USERPROFILE\.dotnet\dotnet.exe" build src/TopReport/TopReport.csproj -c Release
 ```
 
-```text
-src/TopReport/bin/Release/net8.0/TopReport.exe
-```
+Готовый файл: `src/TopReport/bin/Release/net8.0/TopReport.exe`
 
-Прямой запуск exe требует установленный runtime .NET 8. Если файл пишет `You must install .NET`, запускайте через `dotnet run`.
+`dotnet` не в PATH: SDK лежит в `%USERPROFILE%\.dotnet`. Без `DOTNET_ROOT` exe пишет `You must install .NET`.
 
-Если PowerShell не находит `dotnet`, SDK из профиля пользователя:
-
-```powershell
-& "$env:USERPROFILE\.dotnet\dotnet.exe" --version
-```
-
-На Windows без `top` в `PATH` программа вызывает `wsl.exe --cd / -e top`. В WSL нужен пакет `procps`.
+В новом `command.ps1` уже записано `wsl.exe --cd / -e top -b -n 1 -w 200`. В дистрибутиве WSL нужен пакет `procps`.
 
 Другая папка истории задаётся переменной `TOPREPORT_HISTORY`. Если рядом с программой нет `TopReport.csproj` и переменная не задана, файлы пишутся в `%LocalAppData%\TopReport\history`.
 
 Тесты:
 
 ```powershell
-dotnet test tests/TopReport.Tests/TopReport.Tests.csproj
+& "$env:USERPROFILE\.dotnet\dotnet.exe" test tests/TopReport.Tests/TopReport.Tests.csproj
 ```

@@ -1,0 +1,164 @@
+<Window x:Class="TopReport.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Результаты top"
+        Width="1100"
+        Height="720"
+        MinWidth="860"
+        MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI"
+        FontSize="14"
+        Background="#F4F6F8"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel>
+            <Button x:Name="OnceButton"
+                    Content="Запустить один раз"
+                    Margin="0,0,8,8"
+                    Padding="12,6"
+                    Click="Once_Click"/>
+            <Button x:Name="StartAutoButton"
+                    Content="Запустить автообновление"
+                    Margin="0,0,8,8"
+                    Padding="12,6"
+                    Click="StartAuto_Click"/>
+            <Button x:Name="StopAutoButton"
+                    Content="Остановить автообновление"
+                    Margin="0,0,8,8"
+                    Padding="12,6"
+                    IsEnabled="False"
+                    Click="StopAuto_Click"/>
+            <TextBlock Text="Интервал, с"
+                       VerticalAlignment="Center"
+                       Margin="8,0,6,8"/>
+            <TextBox x:Name="IntervalBox"
+                     Text="3"
+                     Width="48"
+                     Height="32"
+                     Margin="0,0,16,8"
+                     VerticalContentAlignment="Center"/>
+            <TextBox x:Name="QueryBox"
+                     Width="180"
+                     Height="32"
+                     Margin="0,0,8,8"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Номер снимка или время"
+                     KeyDown="QueryBox_KeyDown"/>
+            <Button Content="Найти в истории"
+                    Margin="0,0,8,8"
+                    Padding="12,6"
+                    Click="Find_Click"/>
+        </WrapPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,8" LastChildFill="True">
+            <TextBlock Text="Колонки"
+                       DockPanel.Dock="Left"
+                       VerticalAlignment="Center"
+                       Margin="0,0,12,0"
+                       Foreground="#334155"/>
+            <ComboBox x:Name="HighlightColumn"
+                      DockPanel.Dock="Right"
+                      Width="120"
+                      Height="28"
+                      Margin="12,0,0,0"
+                      VerticalAlignment="Center"
+                      SelectionChanged="HighlightColumn_Changed"/>
+            <TextBlock Text="Подсветить"
+                       DockPanel.Dock="Right"
+                       VerticalAlignment="Center"
+                       Foreground="#334155"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="72">
+                <WrapPanel x:Name="ColumnPanel"/>
+            </ScrollViewer>
+        </DockPanel>
+
+        <TextBlock Grid.Row="2"
+                   Margin="0,0,0,8"
+                   Foreground="#64748B"
+                   Text="Зелёный — процесс выполняется (R), жёлтый — %CPU от 1, красный — зомби (Z). Жирным отмечена выбранная колонка."/>
+
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <ListBox x:Name="PointList"
+                     Margin="0,0,12,0"
+                     SelectionChanged="PointList_SelectionChanged"/>
+
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBox x:Name="SummaryBlock"
+                         IsReadOnly="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         TextWrapping="Wrap"
+                         MaxHeight="110"
+                         Margin="0,0,0,8"
+                         VerticalScrollBarVisibility="Auto"/>
+                <DataGrid x:Name="ProcessGrid"
+                          Grid.Row="1"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserSortColumns="False"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          AlternatingRowBackground="{x:Null}"
+                          FontFamily="Consolas"
+                          FontSize="13"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Background" Value="White"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tone}" Value="Running">
+                                    <Setter Property="Background" Value="#DCFCE7"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Tone}" Value="Busy">
+                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Tone}" Value="Zombie">
+                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                </DataGrid>
+                <TextBox x:Name="RawBox"
+                         Grid.RowSpan="2"
+                         AutomationProperties.AutomationId="Snapshot"
+                         Visibility="Collapsed"
+                         IsReadOnly="True"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto"
+                         TextWrapping="NoWrap"/>
+            </Grid>
+        </Grid>
+
+        <TextBlock x:Name="StatusLine"
+                   Grid.Row="4"
+                   Margin="0,12,0,0"
+                   TextWrapping="Wrap"
+                   Foreground="#334155"/>
+    </Grid>
+</Window>

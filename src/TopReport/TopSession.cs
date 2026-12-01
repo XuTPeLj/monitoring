@@ -1,7 +1,7 @@
 internal static class TopSession
 {
     public static int Show(TopCapture capture, TextWriter output, TextWriter error, bool interactive) =>
-        Show(capture, output, error, interactive, HistoryBrowser.Run);
+        Show(capture, output, error, interactive, static (_, _) => 0);
 
     public static int Show(
         TopCapture capture,

@@ -45,6 +45,8 @@ public sealed class CardModel : INotifyPropertyChanged
     public string BodyText { get; private set; } = "";
     public string Headline { get; private set; } = "";
     public string Detail { get; private set; } = "";
+    public string UnitText { get; private set; } = "";
+    public bool ShowUnit => UnitText.Length > 0;
     public IReadOnlyList<string> Lines { get; private set; } = [];
     public bool IsRunning { get; private set; }
     public bool CanRun => !IsRunning;
@@ -66,6 +68,7 @@ public sealed class CardModel : INotifyPropertyChanged
 
     internal bool Replace(CardDocument document, bool keepResult)
     {
+        var unitChanged = Settings.Unit != document.Settings.Unit;
         var changed = LoadError != document.LoadError
             || Settings.Command != document.Settings.Command
             || Settings.Display != document.Settings.Display;
@@ -81,6 +84,10 @@ public sealed class CardModel : INotifyPropertyChanged
                 ShowLoadError(document.LoadError);
             else
                 ClearResult();
+        }
+        else if (unitChanged && HasResult && Settings.Display == DisplayKind.Number)
+        {
+            UnitText = Settings.Unit;
         }
 
         Notify();
@@ -118,6 +125,7 @@ public sealed class CardModel : INotifyPropertyChanged
         BodyText = output.Text;
         Headline = output.Headline;
         Detail = output.Detail;
+        UnitText = output.Unit;
         Lines = output.Lines;
         Notify();
     }
@@ -134,6 +142,7 @@ public sealed class CardModel : INotifyPropertyChanged
         BodyText = text;
         Headline = "—";
         Detail = text;
+        UnitText = "";
         Lines = [];
         Notify();
     }
@@ -158,6 +167,7 @@ public sealed class CardModel : INotifyPropertyChanged
         BodyText = message;
         Headline = "—";
         Detail = message;
+        UnitText = "";
         Lines = [];
     }
 
@@ -173,6 +183,7 @@ public sealed class CardModel : INotifyPropertyChanged
         BodyText = "";
         Headline = "";
         Detail = "";
+        UnitText = "";
         Lines = [];
     }
 

@@ -75,7 +75,7 @@
                         <TextBox x:Name="TimeoutBox" Style="{StaticResource FieldBox}"/>
                     </StackPanel>
                 </Grid>
-                <TextBlock Text="Интервал — пауза между повторами после «Автоматически запускать»."
+                <TextBlock Text="Интервал — пауза между повторами автообновления."
                            Foreground="{StaticResource Muted}"
                            FontSize="12"
                            Margin="0,0,0,12"
@@ -85,7 +85,15 @@
                 <ComboBox x:Name="DisplayBox"
                           DisplayMemberPath="Label"
                           SelectedValuePath="Kind"
-                          MinHeight="32"/>
+                          MinHeight="32"
+                          Margin="0,0,0,12"/>
+
+                <TextBlock Text="Единица" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="UnitBox" Style="{StaticResource FieldBox}" Margin="0,0,0,4"/>
+                <TextBlock Text="Для числа: %, шт., МБ. Если команда уже пишет единицу, поле можно оставить пустым."
+                           Foreground="{StaticResource Muted}"
+                           FontSize="12"
+                           TextWrapping="Wrap"/>
             </StackPanel>
         </ScrollViewer>
 

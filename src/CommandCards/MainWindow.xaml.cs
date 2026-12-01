@@ -214,7 +214,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var result = await CommandRunner.RunAsync(card.Settings.Command, card.Settings.TimeoutSeconds, cts.Token);
-            card.Show(OutputFormat.Present(card.Settings.Display, result), generation);
+            card.Show(OutputFormat.Present(card.Settings.Display, result, card.Settings.Unit), generation);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

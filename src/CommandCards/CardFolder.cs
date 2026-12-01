@@ -29,7 +29,7 @@ internal static class CardFolder
     [
         new("01-время.json", new CardSettings("Время", "Get-Date -Format HH:mm:ss", 5, 20, DisplayKind.LastLine)),
         new("02-компьютер.json", new CardSettings("Компьютер", "$env:COMPUTERNAME", 30, 20, DisplayKind.Text)),
-        new("03-процессы.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Number)),
+        new("03-процессы.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Number, "шт.")),
         new("04-диски.json", new CardSettings(
             "Диски",
             "Get-PSDrive -PSProvider FileSystem | Select-Object -ExpandProperty Name",
@@ -108,7 +108,7 @@ internal static class CardFolder
 
             return new CardDocument(
                 path,
-                CardSettings.Normalize(dto.Title, dto.Command, dto.IntervalSeconds, dto.TimeoutSeconds, dto.Display),
+                CardSettings.Normalize(dto.Title, dto.Command, dto.IntervalSeconds, dto.TimeoutSeconds, dto.Display, dto.Unit),
                 null);
         }
         catch (JsonException)
@@ -132,7 +132,8 @@ internal static class CardFolder
             Command = settings.Command,
             IntervalSeconds = settings.IntervalSeconds,
             TimeoutSeconds = settings.TimeoutSeconds,
-            Display = DisplayKindText.ToJson(settings.Display)
+            Display = DisplayKindText.ToJson(settings.Display),
+            Unit = settings.Unit
         }, JsonOptions);
 
         try
@@ -218,5 +219,6 @@ internal static class CardFolder
         public int? IntervalSeconds { get; set; }
         public int? TimeoutSeconds { get; set; }
         public string? Display { get; set; }
+        public string? Unit { get; set; }
     }
 }

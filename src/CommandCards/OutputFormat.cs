@@ -9,15 +9,16 @@ internal sealed record PresentedOutput(
     IReadOnlyList<string> Lines,
     bool Ok,
     bool Failed,
-    string State);
+    string State,
+    string Unit);
 
 internal static class OutputFormat
 {
     private static readonly Regex NumberRegex = new(
-        @"(?<![\p{L}\p{N}_])[-+]?\d+(?:[.,]\d+)?",
+        @"(?<![\p{L}\p{N}_])(?<num>[-+]?\d+(?:[.,]\d+)?)(?:[ \t]*(?<unit>%|[A-Za-zА-Яа-яЁё]{1,16}))?",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    public static PresentedOutput Present(DisplayKind display, CommandResult result)
+    public static PresentedOutput Present(DisplayKind display, CommandResult result, string? unit = null)
     {
         var text = Combine(result);
         var lines = LinesFor(result);
@@ -29,6 +30,7 @@ internal static class OutputFormat
         var failed = !ok && !result.Cancelled;
         var headline = state;
         var detail = "";
+        var shownUnit = "";
 
         switch (display)
         {
@@ -45,15 +47,17 @@ internal static class OutputFormat
 
                 break;
             case DisplayKind.Number:
-                var number = FirstNumber(result.Output) ?? FirstNumber(result.Error);
-                if (number is null)
+                var fromOutput = ReadNumber(result.Output) ?? ReadNumber(result.Error);
+                var configuredUnit = (unit ?? "").Trim();
+                if (fromOutput is null)
                 {
                     headline = "—";
                     detail = result.TimedOut || !string.IsNullOrEmpty(result.Failure) ? state : "Число не найдено";
                 }
                 else
                 {
-                    headline = number;
+                    headline = fromOutput.Value.Number;
+                    shownUnit = configuredUnit.Length > 0 ? configuredUnit : fromOutput.Value.Unit;
                 }
 
                 break;
@@ -68,7 +72,7 @@ internal static class OutputFormat
         if (string.IsNullOrEmpty(text))
             text = state;
 
-        return new PresentedOutput(text, headline, detail, lines, ok, failed, state);
+        return new PresentedOutput(text, headline, detail, lines, ok, failed, state, shownUnit);
     }
 
     public static string State(CommandResult result)
@@ -123,12 +127,16 @@ internal static class OutputFormat
     private static string FirstLine(string text) =>
         NonEmptyLines(text).FirstOrDefault() ?? "";
 
-    private static string? FirstNumber(string text)
+    private static (string Number, string Unit)? ReadNumber(string text)
     {
         if (string.IsNullOrEmpty(text))
             return null;
 
         var match = NumberRegex.Match(text);
-        return match.Success ? match.Value : null;
+        if (!match.Success)
+            return null;
+
+        var foundUnit = match.Groups["unit"].Value;
+        return (match.Groups["num"].Value, foundUnit);
     }
 }

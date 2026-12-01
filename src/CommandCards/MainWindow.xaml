@@ -153,10 +153,16 @@
 
                                         <StackPanel VerticalAlignment="Center"
                                                     Visibility="{Binding ShowNumber, Converter={StaticResource Show}}">
-                                            <TextBlock Text="{Binding Headline}"
-                                                       FontSize="40"
-                                                       FontWeight="SemiBold"
-                                                       HorizontalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <TextBlock Text="{Binding Headline}"
+                                                           FontSize="40"
+                                                           FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding UnitText}"
+                                                           Margin="8,16,0,0"
+                                                           FontSize="20"
+                                                           Foreground="{StaticResource Muted}"
+                                                           Visibility="{Binding ShowUnit, Converter={StaticResource Show}}"/>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding Detail}"
                                                        Margin="0,4,0,0"
                                                        Foreground="{StaticResource Muted}"

@@ -24,6 +24,7 @@ public partial class SettingsWindow : Window
         CommandBox.Text = settings.Command;
         IntervalBox.Text = settings.IntervalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         TimeoutBox.Text = settings.TimeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        UnitBox.Text = settings.Unit;
         DisplayBox.ItemsSource = DisplayKindText.Choices;
         DisplayBox.SelectedValue = settings.Display;
         if (DisplayBox.SelectedIndex < 0)
@@ -69,6 +70,7 @@ public partial class SettingsWindow : Window
                 IntervalBox.Text,
                 TimeoutBox.Text,
                 display,
+                UnitBox.Text,
                 out var settings,
                 out var fileName,
                 out var error))

@@ -14,7 +14,8 @@ public sealed record CardSettings(
     string Command,
     int IntervalSeconds,
     int TimeoutSeconds,
-    DisplayKind Display)
+    DisplayKind Display,
+    string Unit = "")
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
@@ -26,13 +27,15 @@ public sealed record CardSettings(
         string? command,
         int? intervalSeconds,
         int? timeoutSeconds,
-        string? display) =>
+        string? display,
+        string? unit = null) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
             Math.Clamp(intervalSeconds ?? 10, 1, MaxIntervalSeconds),
             Math.Clamp(timeoutSeconds ?? 30, 1, MaxTimeoutSeconds),
-            DisplayKindText.Parse(display));
+            DisplayKindText.Parse(display),
+            unit?.Trim() ?? "");
 }
 
 public sealed class DisplayChoice
@@ -90,6 +93,7 @@ internal static class CardForm
         string? intervalText,
         string? timeoutText,
         DisplayKind display,
+        string? unit,
         out CardSettings settings,
         out string normalizedFileName,
         out string error)
@@ -111,7 +115,14 @@ internal static class CardForm
             return false;
         }
 
-        settings = new CardSettings(title?.Trim() ?? "", command?.Trim() ?? "", interval, timeout, display);
+        var normalizedUnit = (unit ?? "").Trim();
+        if (normalizedUnit.Length > 16)
+        {
+            error = "Единица — короткое обозначение, например % или шт.";
+            return false;
+        }
+
+        settings = new CardSettings(title?.Trim() ?? "", command?.Trim() ?? "", interval, timeout, display, normalizedUnit);
         error = "";
         return true;
     }

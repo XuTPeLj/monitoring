@@ -3,5 +3,6 @@
   "command": "(Get-Process).Count",
   "intervalSeconds": 15,
   "timeoutSeconds": 20,
-  "display": "number"
+  "display": "number",
+  "unit": "шт."
 }

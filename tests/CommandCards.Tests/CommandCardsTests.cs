@@ -74,15 +74,15 @@ public class CommandCardsTests
     [Fact]
     public void Form_checks_the_file_name_and_the_interval()
     {
-        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.Text, out var settings, out var fileName, out var error));
+        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.Text, "шт.", out var settings, out var fileName, out var error));
         Assert.Equal("карта.json", fileName);
-        Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.Text), settings);
+        Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.Text, "шт."), settings);
         Assert.Equal("", error);
 
-        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.Text, out _, out _, out error));
+        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.Text, "", out _, out _, out error));
         Assert.Contains("путь", error);
 
-        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.Text, out _, out _, out error));
+        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.Text, "", out _, out _, out error));
         Assert.Contains("Интервал", error);
     }
 
@@ -151,7 +151,16 @@ public class CommandCardsTests
 
         var number = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "count: 12,5 items", "", false, false, null));
         Assert.Equal("12,5", number.Headline);
+        Assert.Equal("items", number.Unit);
         Assert.True(number.Ok);
+
+        var counted = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "303", "", false, false, null), "шт.");
+        Assert.Equal("303", counted.Headline);
+        Assert.Equal("шт.", counted.Unit);
+
+        var percent = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "45%", "", false, false, null));
+        Assert.Equal("45", percent.Headline);
+        Assert.Equal("%", percent.Unit);
 
         var missing = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "none", "", false, false, null));
         Assert.Equal("—", missing.Headline);
@@ -327,6 +336,7 @@ public class CommandCardsTests
                     Assert.Equal("Число", dialog.TitleBox.Text);
                     Assert.Equal("Write-Output 7", dialog.CommandBox.Text);
                     Assert.Equal("30", dialog.IntervalBox.Text);
+                    Assert.Equal("", dialog.UnitBox.Text);
                     Assert.Equal("20", dialog.TimeoutBox.Text);
                     Assert.Equal(DisplayKind.Number, dialog.DisplayBox.SelectedValue);
                     Assert.Equal(5, dialog.DisplayBox.Items.Count);

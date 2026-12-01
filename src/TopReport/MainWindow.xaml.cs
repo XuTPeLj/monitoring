@@ -15,9 +15,15 @@ public partial class MainWindow : Window
     private IReadOnlyList<HistoryPoint> _points = [];
     private string[] _columnNames = [];
     private string _currentText = string.Empty;
+    private readonly List<int> _visibleColumns = [];
     private bool _capturing;
     private bool _auto;
     private bool _buildingColumns;
+    private bool _pressingRow;
+    private bool _draggingRows;
+    private int _anchorRow = -1;
+    private int _rangeEnd = -1;
+    private Point _pressPoint;
 
     public MainWindow()
     {
@@ -223,12 +229,14 @@ public partial class MainWindow : Window
     {
         var highlight = HighlightColumn.SelectedItem as string;
         ProcessGrid.Columns.Clear();
+        _visibleColumns.Clear();
         for (var i = 0; i < table.Columns.Count; i++)
         {
             var name = table.Columns[i].Name;
             if (_hidden.Contains(name))
                 continue;
 
+            _visibleColumns.Add(i);
             ProcessGrid.Columns.Add(CopyableColumn(name, i, name == highlight));
         }
 
@@ -344,7 +352,6 @@ public partial class MainWindow : Window
         box.SetValue(TextBox.PaddingProperty, new Thickness(4, 1, 4, 1));
         box.SetValue(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center);
         box.SetBinding(TextBox.TextProperty, new Binding($"Cells[{index}]") { Mode = BindingMode.OneWay });
-        box.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(CopyCell));
         if (highlight)
         {
             box.SetValue(TextBox.FontWeightProperty, FontWeights.Bold);
@@ -360,19 +367,163 @@ public partial class MainWindow : Window
         };
     }
 
-    private static void CopyCell(object sender, KeyEventArgs e)
+    private void ProcessGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not TextBox box || box.SelectionLength > 0)
+        var index = RowIndex(e.OriginalSource as DependencyObject);
+        if (index < 0)
             return;
 
-        if (e.Key != Key.C || Keyboard.Modifiers != ModifierKeys.Control)
+        _pressingRow = true;
+        _draggingRows = false;
+        _pressPoint = e.GetPosition(ProcessGrid);
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && _anchorRow >= 0)
+        {
+            _rangeEnd = index;
+            SelectRange(_anchorRow, index);
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            var item = ProcessGrid.Items[index];
+            if (ProcessGrid.SelectedItems.Contains(item))
+                ProcessGrid.SelectedItems.Remove(item);
+            else
+                ProcessGrid.SelectedItems.Add(item);
+
+            _anchorRow = index;
+            _rangeEnd = index;
+            e.Handled = true;
+            return;
+        }
+
+        _anchorRow = index;
+        _rangeEnd = index;
+        if (ProcessGrid.SelectedItems.Count != 1 || !ProcessGrid.SelectedItems.Contains(ProcessGrid.Items[index]))
+        {
+            ProcessGrid.SelectedItems.Clear();
+            ProcessGrid.SelectedItems.Add(ProcessGrid.Items[index]);
+        }
+    }
+
+    private void ProcessGrid_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_pressingRow || e.LeftButton != MouseButtonState.Pressed || _anchorRow < 0)
             return;
 
-        if (box.Text.Length == 0)
+        var position = e.GetPosition(ProcessGrid);
+        if (!_draggingRows && Math.Abs(position.Y - _pressPoint.Y) < 6)
             return;
 
-        Clipboard.SetText(box.Text);
+        _draggingRows = true;
+        ProcessGrid.CaptureMouse();
+        var index = RowIndexAt(position);
+        if (index < 0)
+            return;
+
+        _rangeEnd = index;
+        SelectRange(_anchorRow, index);
+        if (Keyboard.FocusedElement is TextBox box)
+            box.Select(0, 0);
+
         e.Handled = true;
+    }
+
+    private void ProcessGrid_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _pressingRow = false;
+        _draggingRows = false;
+        if (ProcessGrid.IsMouseCaptured)
+            ProcessGrid.ReleaseMouseCapture();
+    }
+
+    private void ProcessGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            ProcessGrid.SelectAll();
+            _anchorRow = 0;
+            _rangeEnd = ProcessGrid.Items.Count - 1;
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (e.OriginalSource is TextBox box && box.SelectionLength > 0 && ProcessGrid.SelectedItems.Count <= 1)
+                return;
+
+            CopySelectedRows();
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers != ModifierKeys.Shift || e.Key is not (Key.Down or Key.Up) || ProcessGrid.Items.Count == 0)
+            return;
+
+        if (_anchorRow < 0)
+            _anchorRow = Math.Max(0, ProcessGrid.SelectedIndex);
+
+        var end = _rangeEnd >= 0 ? _rangeEnd : _anchorRow;
+        end = e.Key == Key.Down
+            ? Math.Min(ProcessGrid.Items.Count - 1, end + 1)
+            : Math.Max(0, end - 1);
+        _rangeEnd = end;
+        SelectRange(_anchorRow, end);
+        ProcessGrid.ScrollIntoView(ProcessGrid.Items[end]);
+        e.Handled = true;
+    }
+
+    private void SelectRange(int from, int to)
+    {
+        if (from < 0 || to < 0 || ProcessGrid.Items.Count == 0)
+            return;
+
+        var start = Math.Min(from, to);
+        var end = Math.Max(from, to);
+        ProcessGrid.SelectedItems.Clear();
+        for (var i = start; i <= end; i++)
+            ProcessGrid.SelectedItems.Add(ProcessGrid.Items[i]);
+    }
+
+    private void CopySelectedRows()
+    {
+        var selected = ProcessGrid.SelectedItems
+            .OfType<TopProcess>()
+            .Select(item => (Item: item, Index: ProcessGrid.Items.IndexOf(item)))
+            .Where(pair => pair.Index >= 0)
+            .OrderBy(pair => pair.Index)
+            .Select(pair => pair.Item)
+            .ToArray();
+        if (selected.Length == 0 && ProcessGrid.CurrentItem is TopProcess current)
+            selected = [current];
+        if (selected.Length == 0)
+            return;
+
+        try
+        {
+            Clipboard.SetText(TopTable.FormatRows(selected, _visibleColumns));
+            StatusLine.Text = selected.Length == 1 ? "Скопирована 1 строка." : $"Скопировано строк: {selected.Length}.";
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            StatusLine.Text = "Не удалось скопировать.";
+        }
+    }
+
+    private int RowIndexAt(Point position)
+    {
+        var hit = VisualTreeHelper.HitTest(ProcessGrid, position);
+        return hit is null ? -1 : RowIndex(hit.VisualHit);
+    }
+
+    private static int RowIndex(DependencyObject? source)
+    {
+        while (source is not null and not DataGridRow)
+            source = VisualTreeHelper.GetParent(source);
+
+        return source is DataGridRow row ? row.GetIndex() : -1;
     }
 
     private sealed class HistoryRow(int index, string title)

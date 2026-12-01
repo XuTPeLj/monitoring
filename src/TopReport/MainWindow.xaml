@@ -84,7 +84,7 @@
         <TextBlock Grid.Row="2"
                    Margin="0,0,0,8"
                    Foreground="#64748B"
-                   Text="Зелёный — процесс выполняется (R), жёлтый — %CPU от 1, красный — зомби (Z). Жирным отмечена выбранная колонка."/>
+                   Text="Зелёный — процесс выполняется (R), жёлтый — %CPU от 1, красный — зомби (Z). Жирным отмечена выбранная колонка. Протягивание мышью или Shift выделяет несколько строк, Ctrl+C копирует их."/>
 
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
@@ -124,8 +124,12 @@
                           FontFamily="Consolas"
                           FontSize="13"
                           SelectionMode="Extended"
-                          SelectionUnit="Cell"
-                          ClipboardCopyMode="ExcludeHeader">
+                          SelectionUnit="FullRow"
+                          ClipboardCopyMode="ExcludeHeader"
+                          PreviewMouseLeftButtonDown="ProcessGrid_PreviewMouseLeftButtonDown"
+                          PreviewMouseMove="ProcessGrid_PreviewMouseMove"
+                          PreviewMouseLeftButtonUp="ProcessGrid_PreviewMouseLeftButtonUp"
+                          PreviewKeyDown="ProcessGrid_PreviewKeyDown">
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="White"/>
@@ -139,6 +143,9 @@
                                 <DataTrigger Binding="{Binding Tone}" Value="Zombie">
                                     <Setter Property="Background" Value="#FEE2E2"/>
                                 </DataTrigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#DBEAFE"/>
+                                </Trigger>
                             </Style.Triggers>
                         </Style>
                     </DataGrid.RowStyle>

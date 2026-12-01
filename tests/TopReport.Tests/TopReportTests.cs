@@ -204,6 +204,9 @@ public class TopReportTests : IDisposable
         var visible = TopTable.Visible(table.Columns, new HashSet<string> { "USER", "RES" });
         Assert.Equal("PID", visible[0].Name);
         Assert.DoesNotContain(visible, column => column.Name is "USER" or "RES");
+        Assert.Equal(
+            "6\tinit" + Environment.NewLine + "1\tsystemd",
+            TopTable.FormatRows([table.Processes[0], table.Processes[1]], [0, table.Columns.Count - 1]));
     }
 
     [Fact]

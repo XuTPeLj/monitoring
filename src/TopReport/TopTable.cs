@@ -100,6 +100,25 @@ internal sealed class TopTable
     public static IReadOnlyList<TopColumn> Visible(IReadOnlyList<TopColumn> columns, IReadOnlySet<string> hidden) =>
         columns.Where(column => !hidden.Contains(column.Name)).ToArray();
 
+    public static string FormatRows(IReadOnlyList<TopProcess> rows, IReadOnlyList<int> columns)
+    {
+        var lines = new string[rows.Count];
+        for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+        {
+            var cells = rows[rowIndex].Cells;
+            var parts = new string[columns.Count];
+            for (var columnIndex = 0; columnIndex < columns.Count; columnIndex++)
+            {
+                var cellIndex = columns[columnIndex];
+                parts[columnIndex] = cellIndex >= 0 && cellIndex < cells.Length ? cells[cellIndex] : string.Empty;
+            }
+
+            lines[rowIndex] = string.Join("\t", parts);
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
     private static bool IsHeader(string line) =>
         line.Contains("PID", StringComparison.Ordinal)
         && (line.Contains("COMMAND", StringComparison.OrdinalIgnoreCase) || line.Contains("CMD", StringComparison.Ordinal));

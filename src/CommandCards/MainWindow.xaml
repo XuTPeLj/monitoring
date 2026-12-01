@@ -44,29 +44,25 @@
                      Padding="0"
                      Foreground="{StaticResource Muted}"/>
             <WrapPanel Margin="0,12,0,0">
-                <Button Content="Новая карточка"
-                        Style="{StaticResource ActionButton}"
-                        Margin="0,0,8,8"
+                <Button Content="&#xE710;"
+                        AutomationProperties.AutomationId="NewCard"
+                        AutomationProperties.Name="Новая карточка"
+                        Style="{StaticResource IconButton}"
+                        ToolTip="Новая карточка"
                         Click="New_Click"/>
-                <Button Content="Обновить"
-                        Style="{StaticResource ActionButton}"
-                        Margin="0,0,8,8"
+                <Button Content="&#xE72C;"
+                        AutomationProperties.AutomationId="RefreshFolder"
+                        AutomationProperties.Name="Перечитать папку настроек"
+                        Style="{StaticResource IconButton}"
                         ToolTip="Перечитать папку настроек"
                         Click="Refresh_Click"/>
-                <Button Content="Автоматически запускать"
-                        AutomationProperties.AutomationId="AutoStart"
-                        Style="{StaticResource AccentButton}"
-                        Margin="0,0,8,8"
-                        IsEnabled="{Binding CanStart}"
-                        ToolTip="Запускать команды по интервалу из настроек каждой карточки"
-                        Click="Start_Click"/>
-                <Button Content="Остановить"
-                        AutomationProperties.AutomationId="StopAuto"
-                        Style="{StaticResource StopButton}"
-                        Margin="0,0,8,8"
-                        IsEnabled="{Binding IsAutomatic}"
-                        ToolTip="Остановить повторы и прервать текущие команды"
-                        Click="Stop_Click"/>
+                <Button Content="&#xE71A;"
+                        AutomationProperties.AutomationId="StopAll"
+                        AutomationProperties.Name="Остановить все карточки"
+                        Style="{StaticResource IconStopButton}"
+                        IsEnabled="{Binding CanStopAll}"
+                        ToolTip="Остановить все карточки"
+                        Click="StopAll_Click"/>
             </WrapPanel>
             <TextBlock Text="{Binding AutoStatus}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
         </StackPanel>
@@ -199,19 +195,23 @@
                                     </Grid>
 
                                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
-                                        <Button Content="Выполнить"
+                                        <Button Content="&#xE768;"
                                                 AutomationProperties.AutomationId="RunOnce"
-                                                Style="{StaticResource AccentButton}"
-                                                MinWidth="110"
-                                                Margin="0,0,8,0"
+                                                AutomationProperties.Name="Выполнить один раз"
+                                                Style="{StaticResource IconButton}"
                                                 IsEnabled="{Binding CanRun}"
-                                                ToolTip="Выполнить команду один раз и показать результат"
+                                                ToolTip="Выполнить один раз"
                                                 Click="Run_Click"/>
-                                        <Button Content="Настроить"
+                                        <Button Content="&#xE895;"
+                                                AutomationProperties.AutomationId="AutoCard"
+                                                AutomationProperties.Name="Автообновление"
+                                                Style="{StaticResource AutoIconButton}"
+                                                Click="AutoCard_Click"/>
+                                        <Button Content="&#xE713;"
                                                 AutomationProperties.AutomationId="ConfigureCard"
-                                                Style="{StaticResource ActionButton}"
-                                                MinWidth="110"
-                                                ToolTip="Открыть настройки и записать их в JSON"
+                                                AutomationProperties.Name="Настроить"
+                                                Style="{StaticResource IconButton}"
+                                                ToolTip="Настроить"
                                                 Click="Configure_Click"/>
                                     </StackPanel>
                                 </Grid>
@@ -221,7 +221,7 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <TextBlock Text="В папке нет файлов настроек. Нажмите «Новая карточка»."
+            <TextBlock Text="В папке нет файлов настроек."
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
                        Margin="24"

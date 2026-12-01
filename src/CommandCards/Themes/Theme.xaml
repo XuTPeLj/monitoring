@@ -16,6 +16,64 @@
     <SolidColorBrush x:Key="OkBrush" Color="#3DDC97"/>
     <SolidColorBrush x:Key="Critical" Color="#FF5D73"/>
 
+    <Style x:Key="IconButton" TargetType="Button">
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="Background" Value="#1C2A38"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#314255"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="IconStopButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+        <Setter Property="Foreground" Value="#FFD0D6"/>
+        <Setter Property="Background" Value="#3A1E27"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Critical}"/>
+    </Style>
+
+    <Style x:Key="AutoIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+        <Setter Property="ToolTip" Value="Автообновление"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsAutomatic}" Value="True">
+                <Setter Property="Background" Value="{StaticResource Accent}"/>
+                <Setter Property="Foreground" Value="{StaticResource AccentInk}"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="ToolTip" Value="Остановить автообновление этой карточки"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="ActionButton" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="Background" Value="#1C2A38"/>
@@ -132,6 +190,9 @@
         <Setter Property="Padding" Value="14"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Style.Triggers>
+            <DataTrigger Binding="{Binding IsAutomatic}" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+            </DataTrigger>
             <DataTrigger Binding="{Binding Failed}" Value="True">
                 <Setter Property="BorderBrush" Value="{StaticResource Critical}"/>
             </DataTrigger>

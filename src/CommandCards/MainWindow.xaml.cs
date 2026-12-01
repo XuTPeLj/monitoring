@@ -13,7 +13,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly Dictionary<CardModel, CancellationTokenSource> _runs = new();
     private FileSystemWatcher? _watcher;
     private DispatcherTimer? _reloadTimer;
-    private bool _automatic;
     private string _folder = "";
 
     public MainWindow()
@@ -30,9 +29,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public ObservableCollection<CardModel> Cards => _cards;
     public string FolderPath { get; private set; }
-    public string AutoStatus { get; private set; } = "Автозапуск выключен.";
-    public bool IsAutomatic => _automatic;
-    public bool CanStart => !_automatic;
+    public string AutoStatus { get; private set; } = "Автообновление выключено.";
+    public bool CanStopAll => _cards.Any(card => card.IsAutomatic || card.IsRunning);
     public bool HasCards => _cards.Count > 0;
 
     protected override void OnClosed(EventArgs e)
@@ -46,9 +44,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _reloadTimer?.Stop();
         _reloadTimer = null;
-        _automatic = false;
         foreach (var card in _cards.ToArray())
-            StopCard(card);
+            StopCard(card, updateChrome: false);
 
         base.OnClosed(e);
     }
@@ -70,9 +67,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => LoadCards(keepResults: true);
 
-    private void Start_Click(object sender, RoutedEventArgs e) => StartAutomatic();
+    private void StopAll_Click(object sender, RoutedEventArgs e) => StopAll();
 
-    private void Stop_Click(object sender, RoutedEventArgs e) => StopAutomatic();
+    private void AutoCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CardModel card })
+            return;
+
+        if (card.IsAutomatic)
+            StopCard(card);
+        else
+            StartCard(card);
+    }
 
     private void Run_Click(object sender, RoutedEventArgs e)
     {
@@ -97,26 +103,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             LoadCards(keepResults: true);
     }
 
-    private void StartAutomatic()
+    private void StartCard(CardModel card)
     {
-        if (_automatic)
-            return;
-
-        _automatic = true;
-        UpdateAuto();
-        foreach (var card in _cards)
-            EnsureTimer(card, runNow: true);
+        card.SetAutomatic(true);
+        EnsureTimer(card, runNow: true);
+        UpdateChrome();
     }
 
-    private void StopAutomatic()
+    private void StopAll()
     {
-        if (!_automatic)
-            return;
-
-        _automatic = false;
-        UpdateAuto();
         foreach (var card in _cards.ToArray())
-            StopCard(card);
+            StopCard(card, updateChrome: false);
+
+        UpdateChrome();
     }
 
     private void LoadCards(bool keepResults)
@@ -164,18 +163,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 _cards.Move(index, i);
         }
 
-        if (_automatic)
+        foreach (var card in ordered)
         {
-            foreach (var card in ordered)
-            {
-                var hadTimer = _timers.ContainsKey(card);
-                EnsureTimer(card, runNow: false);
-                if (!hadTimer)
-                    _ = RunAsync(card);
-            }
+            if (!card.IsAutomatic)
+                continue;
+
+            var hadTimer = _timers.ContainsKey(card);
+            EnsureTimer(card, runNow: false);
+            if (!hadTimer)
+                _ = RunAsync(card);
         }
 
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasCards)));
+        UpdateChrome();
     }
 
     private async Task RunAsync(CardModel card)
@@ -186,6 +185,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (string.IsNullOrWhiteSpace(card.Settings.Command))
         {
             card.ShowMessage("Команда не задана", "В настройках нет команды.", failed: true);
+            UpdateChrome();
             return;
         }
 
@@ -193,6 +193,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var cts = new CancellationTokenSource();
         _runs[card] = cts;
         card.MarkRunning();
+        UpdateChrome();
         try
         {
             var result = await CommandRunner.RunAsync(card.Settings.Command, card.Settings.TimeoutSeconds, cts.Token);
@@ -209,6 +210,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             cts.Dispose();
             card.MarkFinished(generation);
+            UpdateChrome();
         }
     }
 
@@ -232,12 +234,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _ = RunAsync(card);
     }
 
-    private void StopCard(CardModel card)
+    private void StopCard(CardModel card, bool updateChrome = true)
     {
+        card.SetAutomatic(false);
         if (_timers.Remove(card, out var timer))
             timer.Stop();
 
         CancelRun(card);
+        if (updateChrome)
+            UpdateChrome();
     }
 
     private void CancelRun(CardModel card)
@@ -246,14 +251,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             cts.Cancel();
     }
 
-    private void UpdateAuto()
+    private void UpdateChrome()
     {
-        AutoStatus = _automatic
-            ? "Автозапуск включён. Команды повторяются по интервалу каждой карточки."
-            : "Автозапуск выключен.";
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAutomatic)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanStart)));
+        var count = _cards.Count(card => card.IsAutomatic);
+        AutoStatus = count == 0
+            ? "Автообновление выключено."
+            : $"Автообновление включено: {count}.";
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanStopAll)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AutoStatus)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasCards)));
     }
 
     private void WatchFolder()

@@ -29,9 +29,17 @@ public sealed class CardModel : INotifyPropertyChanged
         ? Path.GetFileNameWithoutExtension(FileName)
         : Settings.Title;
 
-    public string Meta => string.IsNullOrEmpty(_clock)
-        ? $"каждые {Settings.IntervalSeconds} с · {StateLabel}"
-        : $"каждые {Settings.IntervalSeconds} с · {StateLabel} · {_clock}";
+    public bool IsAutomatic { get; private set; }
+
+    public string Meta
+    {
+        get
+        {
+            var mode = IsAutomatic ? "авто" : "вручную";
+            var text = $"{mode} · каждые {Settings.IntervalSeconds} с · {StateLabel}";
+            return string.IsNullOrEmpty(_clock) ? text : $"{text} · {_clock}";
+        }
+    }
 
     public string StateLabel { get; private set; } = "Ожидание";
     public string BodyText { get; private set; } = "";
@@ -77,6 +85,15 @@ public sealed class CardModel : INotifyPropertyChanged
 
         Notify();
         return changed;
+    }
+
+    internal void SetAutomatic(bool value)
+    {
+        if (IsAutomatic == value)
+            return;
+
+        IsAutomatic = value;
+        Notify();
     }
 
     internal void MarkRunning()

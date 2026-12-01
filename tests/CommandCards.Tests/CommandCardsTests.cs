@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -267,9 +268,16 @@ public class CommandCardsTests
                     Assert.True(window.BoardScroll.ScrollableHeight > 0, $"scroll {window.BoardScroll.ScrollableHeight} extent {window.BoardScroll.ExtentHeight} view {window.BoardScroll.ViewportHeight}");
 
                     var run = Find<Button>(window).First(button =>
-                        Equals(button.Content, "Выполнить") && ReferenceEquals(button.DataContext, window.Cards[0]));
-                    Assert.Equal("Настроить", Find<Button>(window).First(button => Equals(button.Content, "Настроить")).Content);
-                    Assert.False(window.IsAutomatic);
+                        AutomationProperties.GetAutomationId(button) == "RunOnce"
+                        && ReferenceEquals(button.DataContext, window.Cards[0]));
+                    Assert.Equal("Выполнить один раз", run.ToolTip);
+                    var auto = Find<Button>(window).First(button =>
+                        AutomationProperties.GetAutomationId(button) == "AutoCard"
+                        && ReferenceEquals(button.DataContext, window.Cards[0]));
+                    Assert.Equal("Автообновление", auto.ToolTip);
+                    var stopAll = Find<Button>(window).First(button => AutomationProperties.GetAutomationId(button) == "StopAll");
+                    Assert.Equal("Остановить все карточки", stopAll.ToolTip);
+                    Assert.False(window.Cards[0].IsAutomatic);
 
                     var frame = new DispatcherFrame();
                     var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
@@ -288,6 +296,13 @@ public class CommandCardsTests
                     Assert.False(card.IsRunning);
                     Assert.True(card.Headline == "7", $"{card.Headline} / {card.StateLabel} / {card.BodyText}");
                     Assert.Equal("Готово", card.StateLabel);
+
+                    auto.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.True(card.IsAutomatic);
+                    Assert.True(stopAll.IsEnabled);
+                    stopAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.False(card.IsAutomatic);
+                    Assert.DoesNotContain(window.Cards, item => item.IsAutomatic);
 
                     var dialog = new SettingsWindow(
                         folder,

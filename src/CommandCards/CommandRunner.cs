@@ -23,7 +23,7 @@ internal static class CommandRunner
 
     public static ProcessStartInfo Create(string command)
     {
-        var script = "$OutputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false\r\n" + command;
+        var script = "$ProgressPreference = 'SilentlyContinue'\r\n$OutputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false\r\n" + command;
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
         var info = new ProcessStartInfo
         {

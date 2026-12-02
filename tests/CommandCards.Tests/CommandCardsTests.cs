@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -419,6 +420,60 @@ public class CommandCardsTests
                     Assert.Equal(4, dialog.DisplayBox.Items.Count);
                     Assert.Equal("320", dialog.WidthBox.Text);
                     dialog.Close();
+
+                    var logCard = window.Cards[0];
+                    logCard.Replace(new CardDocument(
+                        logCard.FilePath,
+                        new CardSettings("Лог", "echo", 5, 20, DisplayKind.Append, "", 420),
+                        null), keepResult: false);
+                    var logLine = "2026-12-02 sshd Failed password for root from 8.8.8.8 port 51222";
+                    for (var n = 0; n < 30; n++)
+                    {
+                        logCard.Show(
+                            OutputFormat.Present(DisplayKind.Append, new CommandResult(0, logLine, "", false, false, null)),
+                            logCard.Generation);
+                    }
+
+                    window.Dispatcher.Invoke(static () => { }, DispatcherPriority.ContextIdle);
+                    window.UpdateLayout();
+                    var logScroll = Find<ScrollViewer>(window).First(viewer =>
+                        TailScroll.GetFollow(viewer) && viewer.IsVisible);
+                    Assert.True(
+                        logScroll.ScrollableHeight > 0,
+                        $"log scroll {logScroll.ScrollableHeight} extent {logScroll.ExtentHeight} view {logScroll.ViewportHeight} h {logScroll.ActualHeight}");
+                    Assert.True(
+                        logScroll.VerticalOffset >= logScroll.ScrollableHeight - 2,
+                        $"offset {logScroll.VerticalOffset} scrollable {logScroll.ScrollableHeight}");
+
+                    logScroll.ScrollToVerticalOffset(0);
+                    window.Dispatcher.Invoke(static () => { }, DispatcherPriority.ContextIdle);
+                    var parked = logScroll.VerticalOffset;
+                    logCard.Show(
+                        OutputFormat.Present(DisplayKind.Append, new CommandResult(0, logLine, "", false, false, null)),
+                        logCard.Generation);
+                    window.Dispatcher.Invoke(static () => { }, DispatcherPriority.ContextIdle);
+                    window.UpdateLayout();
+                    Assert.True(logScroll.VerticalOffset <= parked + 2, $"parked {parked} now {logScroll.VerticalOffset}");
+
+                    logScroll.ScrollToBottom();
+                    window.Dispatcher.Invoke(static () => { }, DispatcherPriority.ContextIdle);
+                    logCard.Show(
+                        OutputFormat.Present(DisplayKind.Append, new CommandResult(0, logLine, "", false, false, null)),
+                        logCard.Generation);
+                    window.Dispatcher.Invoke(static () => { }, DispatcherPriority.ContextIdle);
+                    window.UpdateLayout();
+                    Assert.True(
+                        logScroll.VerticalOffset >= logScroll.ScrollableHeight - 2,
+                        $"follow offset {logScroll.VerticalOffset} scrollable {logScroll.ScrollableHeight}");
+
+                    var atEnd = logScroll.VerticalOffset;
+                    var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
+                    {
+                        RoutedEvent = UIElement.PreviewMouseWheelEvent
+                    };
+                    logScroll.RaiseEvent(wheel);
+                    logScroll.UpdateLayout();
+                    Assert.True(wheel.Handled && logScroll.VerticalOffset < atEnd - 10, $"wheel handled {wheel.Handled} {atEnd} -> {logScroll.VerticalOffset} range {logScroll.ScrollableHeight}");
                 }
                 catch (Exception ex)
                 {

@@ -69,6 +69,14 @@ internal static class CardFolder
             20,
             DisplayKind.List,
             "",
+            720)),
+        new("07-сейчас-подключены.json", new CardSettings(
+            "Сейчас подключены",
+            "wsl.exe -u root -e sh -c \"last -a | grep 'still logged in' || true\"",
+            15,
+            20,
+            DisplayKind.List,
+            "",
             720))
     ];
 

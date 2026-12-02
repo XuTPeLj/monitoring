@@ -153,10 +153,10 @@ public class CommandCardsTests
         Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, folder);
         try
         {
-            Assert.Equal(6, CardFolder.Load(CardFolder.PrepareDirectory()).Count);
+            Assert.Equal(7, CardFolder.Load(CardFolder.PrepareDirectory()).Count);
             File.Delete(Path.Combine(folder, "01-последнее-значение.json"));
             CardFolder.PrepareDirectory();
-            Assert.Equal(5, CardFolder.Load(folder).Count);
+            Assert.Equal(6, CardFolder.Load(folder).Count);
         }
         finally
         {

@@ -1,0 +1,9 @@
+{
+  "title": "Сейчас подключены",
+  "command": "wsl.exe -u root -e sh -c \"last -a | grep 'still logged in' || true\"",
+  "intervalSeconds": 15,
+  "timeoutSeconds": 20,
+  "display": "list",
+  "unit": "",
+  "width": 720
+}

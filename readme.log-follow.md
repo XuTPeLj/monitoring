@@ -12,7 +12,44 @@
 & 'C:\Program Files\Git\bin\bash.exe' 'D:\1\monitoring\monitoring\src\CommandCards\examples\log-follow.sh'
 ```
 
-Карточка «Лог» (`src/CommandCards/cards/04-лог.json`) вызывает эту же команду. Вид вывода — «Дополнять строками». Если репозиторий лежит не в `D:\1\monitoring\monitoring`, поправьте путь в команде карточки.
+Карточка «Лог» вызывает эту же команду. Вид вывода — «Дополнять строками». Если репозиторий лежит не в `D:\1\monitoring\monitoring`, поправьте путь в команде карточки.
+
+## Путь к настройке карточки
+
+```text
+D:\1\monitoring\monitoring\src\CommandCards\cards\04-лог.json
+```
+
+## Пример карточки
+
+```json
+{
+  "title": "Лог",
+  "command": "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\log-follow.sh'",
+  "intervalSeconds": 5,
+  "timeoutSeconds": 20,
+  "display": "append",
+  "unit": "",
+  "width": 640,
+  "rules": [
+    {
+      "pattern": "(?<ip>(?:\\d{1,3}\\.){3}\\d{1,3})",
+      "actions": [
+        {
+          "title": "Город этого IP",
+          "kind": "city",
+          "command": ""
+        },
+        {
+          "title": "Копировать команду блокирования",
+          "kind": "copy",
+          "command": "iptables -I INPUT -s {ip} -j DROP"
+        }
+      ]
+    }
+  ]
+}
+```
 
 ## Лог
 

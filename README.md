@@ -85,7 +85,7 @@ $env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
 .\src\CommandCards\bin\Debug\net8.0\CommandCards.exe
 ```
 
-Папка настроек: `src/CommandCards/cards`. Подробности в `readme.cards.md`.
+Папка настроек: `src/CommandCards/cards`. Подробности в `readme.cards.md`. Скрипт дочитывания лога — в `readme.log-follow.md`.
 
 ### График
 

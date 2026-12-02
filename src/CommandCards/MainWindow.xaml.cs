@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace CommandCards;
@@ -64,6 +66,56 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             out _);
         if (outcome == SettingsOutcome.Saved)
             LoadCards(keepResults: true);
+    }
+
+    private void Match_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not TextBlock { DataContext: LinePiece piece } || !piece.IsMatch || piece.Actions.Count == 0)
+            return;
+
+        e.Handled = true;
+        var menu = new ContextMenu { PlacementTarget = (TextBlock)sender };
+        foreach (var action in piece.Actions)
+        {
+            var item = new MenuItem { Header = action.Title };
+            var chosen = action;
+            var matched = piece;
+            item.Click += (_, _) => RunAction(chosen, matched);
+            menu.Items.Add(item);
+        }
+
+        menu.IsOpen = true;
+    }
+
+    private async void RunAction(LineAction action, LinePiece piece)
+    {
+        if (action.Kind == "copy")
+        {
+            var command = LineText.Fill(action.Command, piece.MatchValue, piece.Groups);
+            Clipboard.SetText(command);
+            MessageBox.Show(this, command, "Команда скопирована");
+            return;
+        }
+
+        if (action.Kind != "city")
+            return;
+
+        var ip = LineText.IpOf(piece.MatchValue, piece.Groups);
+        if (ip is null)
+        {
+            MessageBox.Show(this, "В выделенном фрагменте нет IP-адреса.", "Город IP");
+            return;
+        }
+
+        try
+        {
+            var place = await IpCity.LookupAsync(ip);
+            MessageBox.Show(this, place, "Город IP");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            MessageBox.Show(this, "Не удалось определить город.", "Город IP");
+        }
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => LoadCards(keepResults: true);

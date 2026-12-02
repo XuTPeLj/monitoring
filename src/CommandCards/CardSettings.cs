@@ -4,7 +4,8 @@ public enum DisplayKind
 {
     LastValue,
     List,
-    Chart
+    Chart,
+    Append
 }
 
 public sealed record CardSettings(
@@ -13,12 +14,54 @@ public sealed record CardSettings(
     int IntervalSeconds,
     int TimeoutSeconds,
     DisplayKind Display,
-    string Unit = "")
+    string Unit = "",
+    int Width = 320,
+    LineRule[]? Rules = null)
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
+    public const int MinCardWidth = 240;
+    public const int MaxCardWidth = 1200;
+    public const int DefaultCardWidth = 320;
 
     public static CardSettings Default { get; } = new("", "", 10, 30, DisplayKind.LastValue);
+
+    public LineRule[] RuleList => Rules ?? [];
+
+    public static int NormalizeWidth(int? width) =>
+        width is null or 0 ? DefaultCardWidth : Math.Clamp(width.Value, MinCardWidth, MaxCardWidth);
+
+    public bool Equals(CardSettings? other)
+    {
+        if (other is null)
+            return false;
+
+        return Title == other.Title
+            && Command == other.Command
+            && IntervalSeconds == other.IntervalSeconds
+            && TimeoutSeconds == other.TimeoutSeconds
+            && Display == other.Display
+            && Unit == other.Unit
+            && Width == other.Width
+            && SameRules(RuleList, other.RuleList);
+    }
+
+    public override int GetHashCode() =>
+        HashCode.Combine(Title, Command, IntervalSeconds, TimeoutSeconds, Display, Unit, Width, RuleList.Length);
+
+    private static bool SameRules(LineRule[] left, LineRule[] right)
+    {
+        if (left.Length != right.Length)
+            return false;
+
+        for (var i = 0; i < left.Length; i++)
+        {
+            if (!left[i].Equals(right[i]))
+                return false;
+        }
+
+        return true;
+    }
 
     public static CardSettings Normalize(
         string? title,
@@ -26,14 +69,18 @@ public sealed record CardSettings(
         int? intervalSeconds,
         int? timeoutSeconds,
         string? display,
-        string? unit = null) =>
+        string? unit = null,
+        int? width = null,
+        LineRule[]? rules = null) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
             Math.Clamp(intervalSeconds ?? 10, 1, MaxIntervalSeconds),
             Math.Clamp(timeoutSeconds ?? 30, 1, MaxTimeoutSeconds),
             DisplayKindText.Parse(display),
-            unit?.Trim() ?? "");
+            unit?.Trim() ?? "",
+            NormalizeWidth(width),
+            rules is { Length: > 0 } ? rules : null);
 }
 
 public sealed class DisplayChoice
@@ -56,7 +103,8 @@ internal static class DisplayKindText
     [
         new(DisplayKind.LastValue, "Последнее значение", "lastValue"),
         new(DisplayKind.List, "Весь список", "list"),
-        new(DisplayKind.Chart, "График", "chart")
+        new(DisplayKind.Chart, "График", "chart"),
+        new(DisplayKind.Append, "Дополнять строками", "append")
     ];
 
     public static string ToJson(DisplayKind kind) =>
@@ -80,6 +128,7 @@ internal static class DisplayKindText
         {
             "lastline" or "last-line" or "number" or "status" or "последняя строка" or "число" or "код выхода" => DisplayKind.LastValue,
             "text" or "lines" or "список" or "список строк" or "текст" => DisplayKind.List,
+            "append" or "tail" or "дополнять строками" => DisplayKind.Append,
             "graph" => DisplayKind.Chart,
             _ => DisplayKind.LastValue
         };
@@ -96,6 +145,8 @@ internal static class CardForm
         string? timeoutText,
         DisplayKind display,
         string? unit,
+        string? widthText,
+        LineRule[] rules,
         out CardSettings settings,
         out string normalizedFileName,
         out string error)
@@ -124,7 +175,52 @@ internal static class CardForm
             return false;
         }
 
-        settings = new CardSettings(title?.Trim() ?? "", command?.Trim() ?? "", interval, timeout, display, normalizedUnit);
+        if (!TryParseWidth(widthText, out var width))
+        {
+            error = "Ширина — целое число пикселей от 240 до 1200.";
+            return false;
+        }
+
+        foreach (var rule in rules)
+        {
+            if (string.IsNullOrWhiteSpace(rule.Pattern))
+            {
+                error = "Укажите регулярное выражение.";
+                return false;
+            }
+
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(rule.Pattern);
+            }
+            catch (ArgumentException)
+            {
+                error = "Регулярное выражение не читается.";
+                return false;
+            }
+
+            if (rule.Actions.Length == 0)
+            {
+                error = "У правила нет действий.";
+                return false;
+            }
+
+            if (rule.Actions.Any(action => action.Kind == "copy" && string.IsNullOrWhiteSpace(action.Command)))
+            {
+                error = "Укажите команду блокирования. Вставьте {ip} туда, куда нужно подставить адрес.";
+                return false;
+            }
+        }
+
+        settings = new CardSettings(
+            title?.Trim() ?? "",
+            command?.Trim() ?? "",
+            interval,
+            timeout,
+            display,
+            normalizedUnit,
+            width,
+            rules.Length == 0 ? null : rules);
         error = "";
         return true;
     }
@@ -138,5 +234,21 @@ internal static class CardForm
             return false;
 
         return value >= min && value <= max;
+    }
+
+    private static bool TryParseWidth(string? text, out int value)
+    {
+        var trimmed = (text ?? "").Trim();
+        if (trimmed.Length == 0)
+        {
+            value = CardSettings.DefaultCardWidth;
+            return true;
+        }
+
+        if (!int.TryParse(trimmed, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out value)
+            && !int.TryParse(trimmed, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.CurrentCulture, out value))
+            return false;
+
+        return value >= CardSettings.MinCardWidth && value <= CardSettings.MaxCardWidth;
     }
 }

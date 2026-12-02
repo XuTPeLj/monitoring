@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace CommandCards;
 
@@ -25,10 +27,19 @@ public partial class SettingsWindow : Window
         IntervalBox.Text = settings.IntervalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         TimeoutBox.Text = settings.TimeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         UnitBox.Text = settings.Unit;
+        WidthBox.Text = settings.Width.ToString(System.Globalization.CultureInfo.InvariantCulture);
         DisplayBox.ItemsSource = DisplayKindText.Choices;
         DisplayBox.SelectedValue = settings.Display;
         if (DisplayBox.SelectedIndex < 0)
             DisplayBox.SelectedIndex = 0;
+
+        if (settings.RuleList.Length == 0)
+            RulesPanel.Children.Clear();
+        else
+        {
+            foreach (var rule in settings.RuleList)
+                AddRuleEditor(rule);
+        }
 
         DeleteButton.Visibility = allowDelete ? Visibility.Visible : Visibility.Collapsed;
         Loaded += (_, _) =>
@@ -63,6 +74,12 @@ public partial class SettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         var display = DisplayBox.SelectedValue is DisplayKind kind ? kind : DisplayKind.LastValue;
+        if (!TryReadRules(out var rules, out var ruleError))
+        {
+            ErrorText.Text = ruleError;
+            return;
+        }
+
         if (!CardForm.TryCreate(
                 FileNameBox.Text,
                 TitleBox.Text,
@@ -71,6 +88,8 @@ public partial class SettingsWindow : Window
                 TimeoutBox.Text,
                 display,
                 UnitBox.Text,
+                WidthBox.Text,
+                rules,
                 out var settings,
                 out var fileName,
                 out var error))
@@ -98,6 +117,98 @@ public partial class SettingsWindow : Window
         Outcome = SettingsOutcome.Saved;
         DialogResult = true;
     }
+
+    private void AddRule_Click(object sender, RoutedEventArgs e) =>
+        AddRuleEditor(null);
+
+    private void AddRuleEditor(LineRule? rule)
+    {
+        var city = rule?.Actions.Any(action => action.Kind == "city") ?? true;
+        var copy = rule?.Actions.FirstOrDefault(action => action.Kind == "copy");
+        var text = (Brush)FindResource("Text");
+        var muted = (Brush)FindResource("Muted");
+        var pattern = new TextBox
+        {
+            Style = (Style)FindResource("FieldBox"),
+            Text = rule?.Pattern ?? LineText.DefaultPattern,
+            Margin = new Thickness(0, 0, 0, 8),
+            FontFamily = new FontFamily("Consolas")
+        };
+        var cityBox = new CheckBox
+        {
+            Content = "Город этого IP",
+            IsChecked = rule is null || city,
+            Foreground = text,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        var copyBox = new CheckBox
+        {
+            Content = "Копировать команду блокирования",
+            IsChecked = rule is null || copy is not null,
+            Foreground = text,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        var command = new TextBox
+        {
+            Style = (Style)FindResource("FieldBox"),
+            Text = copy?.Command ?? LineText.DefaultBlockCommand,
+            Margin = new Thickness(0, 0, 0, 8),
+            FontFamily = new FontFamily("Consolas")
+        };
+        var remove = new Button
+        {
+            Content = "Удалить правило",
+            Style = (Style)FindResource("ActionButton"),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        var box = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        box.Children.Add(new TextBlock { Text = "Регулярное выражение", Foreground = muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 4) });
+        box.Children.Add(pattern);
+        box.Children.Add(cityBox);
+        box.Children.Add(copyBox);
+        box.Children.Add(new TextBlock { Text = "Команда блокирования", Foreground = muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 4) });
+        box.Children.Add(command);
+        box.Children.Add(remove);
+        var holder = new Border
+        {
+            BorderBrush = (Brush)FindResource("Line"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10),
+            Margin = new Thickness(0, 0, 0, 8),
+            Child = box,
+            Tag = new RuleEditor(pattern, cityBox, copyBox, command)
+        };
+        remove.Click += (_, _) => RulesPanel.Children.Remove(holder);
+        RulesPanel.Children.Add(holder);
+    }
+
+    private bool TryReadRules(out LineRule[] rules, out string error)
+    {
+        var list = new List<LineRule>();
+        foreach (var child in RulesPanel.Children)
+        {
+            if (child is not Border { Tag: RuleEditor editor })
+                continue;
+
+            var actions = new List<LineAction>();
+            if (editor.City.IsChecked == true)
+                actions.Add(new LineAction("Город этого IP", "city", ""));
+            if (editor.Copy.IsChecked == true)
+                actions.Add(new LineAction("Копировать команду блокирования", "copy", editor.Command.Text.Trim()));
+
+            if (string.IsNullOrWhiteSpace(editor.Pattern.Text) && actions.Count == 0)
+                continue;
+
+            list.Add(new LineRule(editor.Pattern.Text.Trim(), actions));
+        }
+
+        rules = list.ToArray();
+        error = "";
+        return true;
+    }
+
+    private sealed record RuleEditor(TextBox Pattern, CheckBox City, CheckBox Copy, TextBox Command);
 
     private void Delete_Click(object sender, RoutedEventArgs e)
     {

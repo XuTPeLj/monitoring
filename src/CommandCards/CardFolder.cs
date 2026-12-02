@@ -36,7 +36,23 @@ internal static class CardFolder
             60,
             20,
             DisplayKind.List)),
-        new("05-проверка.json", new CardSettings("Проверка", "Write-Output 'готово'", 60, 20, DisplayKind.LastValue))
+        new("05-проверка.json", new CardSettings("Проверка", "Write-Output 'готово'", 60, 20, DisplayKind.LastValue)),
+        new("06-лог.json", new CardSettings(
+            "Лог",
+            "wsl.exe -e bash -lc \"cd /mnt/d/1/monitoring/monitoring && bash src/CommandCards/examples/log-follow.sh src/CommandCards/examples/sample.log src/CommandCards/examples/sample.log.offset from-start\"",
+            5,
+            20,
+            DisplayKind.Append,
+            "",
+            560,
+            [
+                new LineRule(
+                    LineText.DefaultPattern,
+                    [
+                        new LineAction("Город этого IP", "city", ""),
+                        new LineAction("Копировать команду блокирования", "copy", LineText.DefaultBlockCommand)
+                    ])
+            ]))
     ];
 
     public static string DirectoryPath()
@@ -150,7 +166,15 @@ internal static class CardFolder
 
             return new CardDocument(
                 path,
-                CardSettings.Normalize(dto.Title, dto.Command, dto.IntervalSeconds, dto.TimeoutSeconds, dto.Display, dto.Unit),
+            CardSettings.Normalize(
+                dto.Title,
+                dto.Command,
+                dto.IntervalSeconds,
+                dto.TimeoutSeconds,
+                dto.Display,
+                dto.Unit,
+                dto.Width,
+                ReadRules(dto.Rules)),
                 null);
         }
         catch (JsonException)
@@ -175,7 +199,18 @@ internal static class CardFolder
             IntervalSeconds = settings.IntervalSeconds,
             TimeoutSeconds = settings.TimeoutSeconds,
             Display = DisplayKindText.ToJson(settings.Display),
-            Unit = settings.Unit
+            Unit = settings.Unit,
+            Width = settings.Width,
+            Rules = settings.RuleList.Select(rule => new RuleDto
+            {
+                Pattern = rule.Pattern,
+                Actions = rule.Actions.Select(action => new ActionDto
+                {
+                    Title = action.Title,
+                    Kind = action.Kind,
+                    Command = action.Command
+                }).ToArray()
+            }).ToArray()
         }, JsonOptions);
 
         try
@@ -262,5 +297,54 @@ internal static class CardFolder
         public int? TimeoutSeconds { get; set; }
         public string? Display { get; set; }
         public string? Unit { get; set; }
+        public int? Width { get; set; }
+        public RuleDto[]? Rules { get; set; }
+    }
+
+    private static LineRule[] ReadRules(RuleDto[]? rules)
+    {
+        if (rules is null || rules.Length == 0)
+            return [];
+
+        var list = new List<LineRule>();
+        foreach (var rule in rules)
+        {
+            var pattern = rule.Pattern?.Trim() ?? "";
+            if (pattern.Length == 0)
+                continue;
+
+            var actions = new List<LineAction>();
+            foreach (var action in rule.Actions ?? [])
+            {
+                var kind = action.Kind?.Trim().ToLowerInvariant() ?? "";
+                if (kind is not ("city" or "copy"))
+                    continue;
+
+                var title = string.IsNullOrWhiteSpace(action.Title)
+                    ? kind == "city" ? "Город этого IP" : "Копировать команду блокирования"
+                    : action.Title.Trim();
+                actions.Add(new LineAction(title, kind, action.Command?.Trim() ?? ""));
+            }
+
+            if (actions.Count == 0)
+                continue;
+
+            list.Add(new LineRule(pattern, actions));
+        }
+
+        return list.ToArray();
+    }
+
+    private sealed class RuleDto
+    {
+        public string? Pattern { get; set; }
+        public ActionDto[]? Actions { get; set; }
+    }
+
+    private sealed class ActionDto
+    {
+        public string? Title { get; set; }
+        public string? Kind { get; set; }
+        public string? Command { get; set; }
     }
 }

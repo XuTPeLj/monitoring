@@ -66,6 +66,9 @@ public sealed class CardModel : INotifyPropertyChanged
             ClearResult();
     }
 
+    public ObservableCollection<LogLine> AppendLines { get; } = new();
+    public int TailVersion { get; private set; }
+    public int CardWidth => CardSettings.NormalizeWidth(Settings.Width);
     public ISeries[] Series { get; }
     public Axis[] XAxes { get; }
     public Axis[] YAxes { get; }
@@ -110,6 +113,7 @@ public sealed class CardModel : INotifyPropertyChanged
     public bool ShowList => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.List && Lines.Count > 0;
     public bool ShowEmptyList => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.List && Lines.Count == 0;
     public bool ShowChart => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Chart;
+    public bool ShowAppend => !_forceText && LoadError == null && Settings.Display == DisplayKind.Append && AppendLines.Count > 0;
     public bool ShowDetail => !string.IsNullOrEmpty(Detail);
 
     internal CardSettings Settings { get; private set; }
@@ -180,6 +184,22 @@ public sealed class CardModel : INotifyPropertyChanged
         Lines = output.Lines;
         if (Settings.Display == DisplayKind.Chart && output.ChartValue is double chartValue)
             AppendChartPoint(chartValue);
+        if (Settings.Display == DisplayKind.Append)
+        {
+            if (output.Lines.Count > 0)
+            {
+                foreach (var line in output.Lines)
+                    AppendLines.Add(LineText.Split(line, Settings.RuleList));
+
+                while (AppendLines.Count > LineText.MaxAppendLines)
+                    AppendLines.RemoveAt(0);
+
+                TailVersion++;
+            }
+
+            HasResult = AppendLines.Count > 0;
+        }
+
         Notify();
     }
 
@@ -241,6 +261,7 @@ public sealed class CardModel : INotifyPropertyChanged
         Detail = "";
         UnitText = "";
         Lines = [];
+        AppendLines.Clear();
         _points.Clear();
     }
 

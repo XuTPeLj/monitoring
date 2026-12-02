@@ -4,3 +4,4 @@ obj/
 *.user
 *.suo
 src/TopReport/history/
+*.offset

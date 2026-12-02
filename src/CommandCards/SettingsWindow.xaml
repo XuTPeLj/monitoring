@@ -98,7 +98,29 @@
                 <TextBlock Text="Для числа: %, шт., МБ. Если команда уже пишет единицу, поле можно оставить пустым."
                            Foreground="{StaticResource Muted}"
                            FontSize="12"
+                           Margin="0,0,0,12"
                            TextWrapping="Wrap"/>
+
+                <TextBlock Text="Ширина карточки, пиксели" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="WidthBox" Style="{StaticResource FieldBox}" Margin="0,0,0,4"/>
+                <TextBlock Text="Сколько карточка занимает на экране по ширине, от 240 до 1200."
+                           Foreground="{StaticResource Muted}"
+                           FontSize="12"
+                           Margin="0,0,0,12"
+                           TextWrapping="Wrap"/>
+
+                <TextBlock Text="Разбор строк" Style="{StaticResource FieldLabel}"/>
+                <TextBlock Text="Правый щелчок по найденному фрагменту открывает действия. В команде {ip} — адрес из группы, {match} — всё совпадение."
+                           Foreground="{StaticResource Muted}"
+                           FontSize="12"
+                           Margin="0,0,0,8"
+                           TextWrapping="Wrap"/>
+                <StackPanel x:Name="RulesPanel"/>
+                <Button Content="Добавить правило"
+                        Style="{StaticResource ActionButton}"
+                        HorizontalAlignment="Left"
+                        Margin="0,8,0,0"
+                        Click="AddRule_Click"/>
             </StackPanel>
         </ScrollViewer>
 

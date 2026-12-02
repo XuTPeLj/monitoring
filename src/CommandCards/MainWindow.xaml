@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+        xmlns:local="clr-namespace:CommandCards"
         Title="Карточки команд"
         Width="1120"
         Height="720"
@@ -111,7 +112,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CommandCard}" Width="320" Margin="8" Tag="card">
+                            <Border Style="{StaticResource CommandCard}" Width="{Binding CardWidth}" Margin="8" Tag="card">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -211,6 +212,48 @@
                                                    Foreground="{StaticResource Muted}"
                                                    VerticalAlignment="Center"
                                                    Visibility="{Binding ShowEmptyList, Converter={StaticResource Show}}"/>
+
+                                        <ScrollViewer MaxHeight="220"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      local:TailScroll.Follow="True"
+                                                      local:TailScroll.Version="{Binding TailVersion}"
+                                                      Visibility="{Binding ShowAppend, Converter={StaticResource Show}}">
+                                            <ItemsControl ItemsSource="{Binding AppendLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <ItemsControl ItemsSource="{Binding Pieces}" Margin="0,1">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel/>
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding Text}"
+                                                                               TextWrapping="Wrap"
+                                                                               MouseRightButtonUp="Match_MouseRightButtonUp">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="MaxWidth" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                                                                        <Setter Property="TextDecorations" Value="Underline"/>
+                                                                                        <Setter Property="Cursor" Value="Hand"/>
+                                                                                        <Setter Property="MaxWidth" Value="400"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
 
                                         <StackPanel Visibility="{Binding ShowChart, Converter={StaticResource Show}}">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">

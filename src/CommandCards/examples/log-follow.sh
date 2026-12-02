@@ -1,29 +1,20 @@
 #!/bin/bash
-# Печатает строки, которые дописались в лог с прошлого запуска.
-# Позиция хранится в файле смещения (байты).
+# Печатает только новые байты лога. Своих сообщений нет.
 #
 # log-follow.sh ФАЙЛ [ФАЙЛ_ПОЗИЦИИ] [follow|from-start]
 #
-# follow (по умолчанию): если позиции ещё нет, запоминает конец и ничего не печатает.
+# follow: если позиции ещё нет, запоминает конец и ничего не печатает.
 # from-start: если позиции нет, печатает файл с начала.
-# Дальше каждый запуск добирает только новые байты.
-# Если лог стал короче (ротация), чтение начинается сначала.
+# Дальше каждый запуск добирает только дописанное.
+# Если лог стал короче, чтение начинается сначала.
 
 set -eu
-set -o pipefail
 
 LOG="${1:-}"
 STATE="${2:-}"
 MODE="${3:-follow}"
 
-if [ -z "$LOG" ]; then
-  echo "Укажите файл лога." >&2
-  echo "log-follow.sh ФАЙЛ [ФАЙЛ_ПОЗИЦИИ] [follow|from-start]" >&2
-  exit 1
-fi
-
-if [ ! -f "$LOG" ]; then
-  echo "Нет файла: $LOG" >&2
+if [ -z "$LOG" ] || [ ! -f "$LOG" ]; then
   exit 1
 fi
 
@@ -35,7 +26,7 @@ size=$(wc -c < "$LOG" | tr -d '[:space:]')
 offset=0
 
 if [ -f "$STATE" ]; then
-  offset=$(tr -cd '0-9' < "$STATE" || true)
+  offset=$(tr -cd '0-9' < "$STATE" 2>/dev/null || true)
   if [ -z "$offset" ]; then
     offset=0
   fi
@@ -52,5 +43,5 @@ if [ "$offset" -eq "$size" ]; then
   exit 0
 fi
 
-tail -c +$((offset + 1)) "$LOG" | head -c $((size - offset))
+dd if="$LOG" iflag=skip_bytes,count_bytes skip="$offset" count="$((size - offset))" status=none 2>/dev/null
 printf '%s\n' "$size" > "$STATE"

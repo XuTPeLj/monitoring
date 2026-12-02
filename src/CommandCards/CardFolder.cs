@@ -56,12 +56,13 @@ internal static class CardFolder
             "../examples/log-result.txt")),
         new("05-порты.json", new CardSettings(
             "Порты",
-            "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\netstat-changes.sh'",
+            "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\watch-changes.sh'",
             10,
             20,
             DisplayKind.List,
             "",
-            720)),
+            720,
+            KeepHistory: true)),
         new("06-неудачные-входы.json", new CardSettings(
             "Неудачные входы",
             "wsl.exe -u root -e sh -c \"lastb | head -30\"",
@@ -203,7 +204,8 @@ internal static class CardFolder
                 dto.ResultPath,
                 ReadFilters(dto.Filters),
                 ReadFilters(dto.Groups),
-                ReadReplacements(dto.Replacements)),
+                ReadReplacements(dto.Replacements),
+                dto.KeepHistory),
                 null);
         }
         catch (JsonException)
@@ -233,6 +235,7 @@ internal static class CardFolder
             ResultPath = settings.ResultPath,
             Filters = settings.FilterList.Length == 0 ? null : settings.FilterList,
             Groups = settings.GroupList.Length == 0 ? null : settings.GroupList,
+            KeepHistory = settings.KeepHistory,
             Replacements = settings.ReplacementList.Length == 0
                 ? null
                 : settings.ReplacementList.Select(item => new ReplacementDto
@@ -341,6 +344,7 @@ internal static class CardFolder
         public string[]? Filters { get; set; }
         public string[]? Groups { get; set; }
         public ReplacementDto[]? Replacements { get; set; }
+        public bool KeepHistory { get; set; }
         public RuleDto[]? Rules { get; set; }
     }
 

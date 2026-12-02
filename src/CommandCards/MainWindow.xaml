@@ -255,6 +255,13 @@
                                                 AutomationProperties.Name="Автообновление"
                                                 Style="{StaticResource AutoIconButton}"
                                                 Click="AutoCard_Click"/>
+                                        <Button Content="&#xE81C;"
+                                                AutomationProperties.AutomationId="History"
+                                                AutomationProperties.Name="История изменений"
+                                                Style="{StaticResource IconButton}"
+                                                ToolTip="История изменений"
+                                                Visibility="{Binding KeepHistory, Converter={StaticResource Show}}"
+                                                Click="History_Click"/>
                                         <Button Content="&#xE713;"
                                                 AutomationProperties.AutomationId="ConfigureCard"
                                                 AutomationProperties.Name="Настроить"

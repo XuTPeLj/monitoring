@@ -90,8 +90,18 @@
                 <TextBlock Text="Последнее значение — одна цифра или строка. Весь список — все строки. График — число на линии, как в окне графика."
                            Foreground="{StaticResource Muted}"
                            FontSize="12"
-                           Margin="0,0,0,12"
+                           Margin="0,0,0,8"
                            TextWrapping="Wrap"/>
+                <StackPanel x:Name="KeepHistoryPanel" Margin="0,0,0,12">
+                    <CheckBox x:Name="KeepHistoryBox"
+                              Content="Сохранять историю изменений"
+                              Foreground="{StaticResource Text}"/>
+                    <TextBlock Text="Каждое непустое обновление сохраняется. Кнопка истории на карточке открывает прошлые сравнения."
+                               Foreground="{StaticResource Muted}"
+                               FontSize="12"
+                               Margin="0,4,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
 
                 <StackPanel x:Name="ResultPathPanel" Margin="0,0,0,12">
                     <TextBlock Text="Файл результата" Style="{StaticResource FieldLabel}"/>

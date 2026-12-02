@@ -20,7 +20,8 @@ public sealed record CardSettings(
     string ResultPath = "",
     string[]? Filters = null,
     string[]? Groups = null,
-    LineReplacement[]? Replacements = null)
+    LineReplacement[]? Replacements = null,
+    bool KeepHistory = false)
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
@@ -54,6 +55,7 @@ public sealed record CardSettings(
             && SameTexts(FilterList, other.FilterList)
             && SameTexts(GroupList, other.GroupList)
             && SameReplacements(ReplacementList, other.ReplacementList)
+            && KeepHistory == other.KeepHistory
             && SameRules(RuleList, other.RuleList);
     }
 
@@ -75,6 +77,7 @@ public sealed record CardSettings(
             hash.Add(group);
         foreach (var replacement in ReplacementList)
             hash.Add(replacement);
+        hash.Add(KeepHistory);
         return hash.ToHashCode();
     }
 
@@ -153,7 +156,8 @@ public sealed record CardSettings(
         string? resultPath = null,
         string[]? filters = null,
         string[]? groups = null,
-        LineReplacement[]? replacements = null) =>
+        LineReplacement[]? replacements = null,
+        bool keepHistory = false) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
@@ -166,7 +170,8 @@ public sealed record CardSettings(
             resultPath?.Trim() ?? "",
             NormalizeFilters(filters),
             NormalizeFilters(groups),
-            NormalizeReplacements(replacements));
+            NormalizeReplacements(replacements),
+            keepHistory);
 }
 
 public sealed class DisplayChoice
@@ -237,6 +242,7 @@ internal static class CardForm
         string? groupText,
         LineRule[] rules,
         LineReplacement[] replacements,
+        bool keepHistory,
         out CardSettings settings,
         out string normalizedFileName,
         out string error)
@@ -363,7 +369,8 @@ internal static class CardForm
             normalizedResult,
             filters,
             groups,
-            normalizedReplacements);
+            normalizedReplacements,
+            keepHistory);
         error = "";
         return true;
     }

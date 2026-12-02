@@ -118,6 +118,7 @@ public sealed class CardModel : INotifyPropertyChanged
     public bool ShowEmptyList => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.List && Lines.Count == 0;
     public bool ShowChart => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Chart;
     public bool ShowAppend => !_forceText && LoadError == null && Settings.Display == DisplayKind.Append && AppendLines.Count > 0;
+    public bool KeepHistory => Settings.KeepHistory;
     public bool ShowDetail => !string.IsNullOrEmpty(Detail);
 
     internal CardSettings Settings { get; private set; }

@@ -37,6 +37,7 @@ public partial class SettingsWindow : Window
         ResultPathBox.Text = settings.ResultPath;
         FilterBox.Text = string.Join("\n", settings.FilterList);
         GroupBox.Text = string.Join("\n", settings.GroupList);
+        KeepHistoryBox.IsChecked = settings.KeepHistory;
         UpdateResultPathVisibility();
 
         if (settings.ReplacementList.Length == 0)
@@ -114,6 +115,7 @@ public partial class SettingsWindow : Window
                 GroupBox.Text,
                 rules,
                 replacements,
+                KeepHistoryBox.IsChecked == true,
                 out var settings,
                 out var fileName,
                 out var error))
@@ -145,6 +147,9 @@ public partial class SettingsWindow : Window
     private void UpdateResultPathVisibility()
     {
         ResultPathPanel.Visibility = DisplayBox.SelectedValue is DisplayKind.Append
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        KeepHistoryPanel.Visibility = DisplayBox.SelectedValue is DisplayKind.List
             ? Visibility.Visible
             : Visibility.Collapsed;
     }

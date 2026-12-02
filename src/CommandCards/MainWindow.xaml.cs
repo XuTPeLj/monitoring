@@ -186,6 +186,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _ = RunAsync(card);
     }
 
+    private void History_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CardModel card })
+            return;
+
+        new HistoryWindow(card.FilePath, card.Heading) { Owner = this }.ShowDialog();
+    }
+
     private void Configure_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: CardModel card })
@@ -312,6 +320,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var result = await CommandRunner.RunAsync(card.Settings.Command, card.Settings.TimeoutSeconds, cts.Token);
             card.Show(OutputFormat.Present(card.Settings.Display, result, card.Settings.Unit), generation);
+            if (card.Settings.KeepHistory && result.ExitCode == 0 && !result.TimedOut && !result.Cancelled && card.Lines.Count > 0)
+                ChangeHistory.Save(card.FilePath, card.Lines);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

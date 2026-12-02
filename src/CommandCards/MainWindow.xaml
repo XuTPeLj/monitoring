@@ -157,55 +157,47 @@
 
                                         <StackPanel VerticalAlignment="Center"
                                                     Visibility="{Binding ShowLastText, Converter={StaticResource Show}}">
-                                            <TextBlock Text="{Binding Headline}"
-                                                       FontSize="22"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Detail}"
-                                                       Margin="0,6,0,0"
-                                                       Foreground="{StaticResource Muted}"
-                                                       TextWrapping="Wrap"
-                                                       Visibility="{Binding ShowDetail, Converter={StaticResource Show}}"/>
+                                            <TextBox Text="{Binding Headline, Mode=OneWay}"
+                                                     Style="{StaticResource SelectableOutput}"
+                                                     FontSize="22"
+                                                     FontWeight="SemiBold"/>
+                                            <TextBox Text="{Binding Detail, Mode=OneWay}"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource SelectableOutput}"
+                                                     Foreground="{StaticResource Muted}"
+                                                     Visibility="{Binding ShowDetail, Converter={StaticResource Show}}"/>
                                         </StackPanel>
 
                                         <StackPanel VerticalAlignment="Center"
                                                     Visibility="{Binding ShowLastNumber, Converter={StaticResource Show}}">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding Headline}"
-                                                           FontSize="40"
-                                                           FontWeight="SemiBold"/>
+                                                <TextBox Text="{Binding Headline, Mode=OneWay}"
+                                                         Style="{StaticResource SelectableOutput}"
+                                                         FontSize="40"
+                                                         FontWeight="SemiBold"
+                                                         HorizontalAlignment="Left"/>
                                                 <TextBlock Text="{Binding UnitText}"
                                                            Margin="8,16,0,0"
                                                            FontSize="20"
                                                            Foreground="{StaticResource Muted}"
                                                            Visibility="{Binding ShowUnit, Converter={StaticResource Show}}"/>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Detail}"
-                                                       Margin="0,4,0,0"
-                                                       Foreground="{StaticResource Muted}"
-                                                       HorizontalAlignment="Center"
-                                                       TextWrapping="Wrap"
-                                                       Visibility="{Binding ShowDetail, Converter={StaticResource Show}}"/>
+                                            <TextBox Text="{Binding Detail, Mode=OneWay}"
+                                                     Margin="0,4,0,0"
+                                                     Style="{StaticResource SelectableOutput}"
+                                                     Foreground="{StaticResource Muted}"
+                                                     HorizontalAlignment="Center"
+                                                     Visibility="{Binding ShowDetail, Converter={StaticResource Show}}"/>
                                         </StackPanel>
 
                                         <ScrollViewer MaxHeight="150"
                                                       VerticalScrollBarVisibility="Auto"
                                                       HorizontalScrollBarVisibility="Disabled"
                                                       Visibility="{Binding ShowList, Converter={StaticResource Show}}">
-                                            <ItemsControl ItemsSource="{Binding Lines}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Grid Margin="0,2">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="·" Foreground="{StaticResource Muted}" Margin="0,0,8,0"/>
-                                                            <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap"/>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
+                                            <TextBox Text="{Binding ListText, Mode=OneWay}"
+                                                     Style="{StaticResource SelectableOutput}"
+                                                     FontFamily="Consolas"
+                                                     FontSize="13"/>
                                         </ScrollViewer>
 
                                         <TextBlock Text="Пустой вывод"
@@ -213,54 +205,20 @@
                                                    VerticalAlignment="Center"
                                                    Visibility="{Binding ShowEmptyList, Converter={StaticResource Show}}"/>
 
-                                        <ScrollViewer MaxHeight="220"
-                                                      VerticalScrollBarVisibility="Auto"
-                                                      HorizontalScrollBarVisibility="Disabled"
-                                                      local:TailScroll.Follow="True"
-                                                      local:TailScroll.Version="{Binding TailVersion}"
-                                                      Visibility="{Binding ShowAppend, Converter={StaticResource Show}}">
-                                            <ItemsControl ItemsSource="{Binding AppendLines}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <ItemsControl ItemsSource="{Binding Pieces}" Margin="0,1">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate>
-                                                                    <WrapPanel/>
-                                                                </ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <TextBlock Text="{Binding Text}"
-                                                                               TextWrapping="Wrap"
-                                                                               MouseRightButtonUp="Match_MouseRightButtonUp">
-                                                                        <TextBlock.Style>
-                                                                            <Style TargetType="TextBlock">
-                                                                                <Setter Property="MaxWidth" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"/>
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding IsMatch}" Value="True">
-                                                                                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
-                                                                                        <Setter Property="TextDecorations" Value="Underline"/>
-                                                                                        <Setter Property="Cursor" Value="Hand"/>
-                                                                                        <Setter Property="MaxWidth" Value="400"/>
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </TextBlock.Style>
-                                                                    </TextBlock>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </ScrollViewer>
+                                        <RichTextBox Style="{StaticResource SelectableLog}"
+                                                     local:LogDocument.Lines="{Binding AppendLines}"
+                                                     local:LogDocument.Version="{Binding TailVersion}"
+                                                     PreviewMouseRightButtonUp="Log_RightClick"
+                                                     Visibility="{Binding ShowAppend, Converter={StaticResource Show}}"/>
 
                                         <StackPanel Visibility="{Binding ShowChart, Converter={StaticResource Show}}">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
-                                                <TextBlock Text="{Binding Headline}"
-                                                           FontSize="28"
-                                                           FontWeight="SemiBold"
-                                                           VerticalAlignment="Center"/>
+                                                <TextBox Text="{Binding Headline, Mode=OneWay}"
+                                                         Style="{StaticResource SelectableOutput}"
+                                                         FontSize="28"
+                                                         FontWeight="SemiBold"
+                                                         HorizontalAlignment="Left"
+                                                         VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding UnitText}"
                                                            Margin="8,8,0,0"
                                                            FontSize="16"
@@ -275,12 +233,12 @@
                                                                 TooltipPosition="Top"
                                                                 LegendPosition="Hidden"
                                                                 AnimationsSpeed="0:0:0.15"/>
-                                            <TextBlock Text="{Binding Detail}"
-                                                       Margin="0,6,0,0"
-                                                       Foreground="{StaticResource Muted}"
-                                                       HorizontalAlignment="Center"
-                                                       TextWrapping="Wrap"
-                                                       Visibility="{Binding ShowDetail, Converter={StaticResource Show}}"/>
+                                            <TextBox Text="{Binding Detail, Mode=OneWay}"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource SelectableOutput}"
+                                                     Foreground="{StaticResource Muted}"
+                                                     HorizontalAlignment="Center"
+                                                     Visibility="{Binding ShowDetail, Converter={StaticResource Show}}"/>
                                         </StackPanel>
                                     </Grid>
 

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Threading;
 
@@ -68,13 +69,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             LoadCards(keepResults: true);
     }
 
-    private void Match_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    private void Log_RightClick(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not TextBlock { DataContext: LinePiece piece } || !piece.IsMatch || piece.Actions.Count == 0)
+        if (sender is not RichTextBox box)
+            return;
+
+        var pointer = box.GetPositionFromPoint(e.GetPosition(box), snapToText: true);
+        if (pointer?.Parent is not Run { Tag: LinePiece piece } || !piece.IsMatch || piece.Actions.Count == 0)
             return;
 
         e.Handled = true;
-        var menu = new ContextMenu { PlacementTarget = (TextBlock)sender };
+        var menu = new ContextMenu { PlacementTarget = box };
+        var selected = box.Selection is { IsEmpty: false } ? box.Selection.Text : piece.Text;
+        if (!string.IsNullOrEmpty(selected))
+        {
+            var copy = new MenuItem { Header = "Копировать" };
+            var text = selected;
+            copy.Click += (_, _) => Clipboard.SetText(text);
+            menu.Items.Add(copy);
+        }
+
         foreach (var action in piece.Actions)
         {
             var item = new MenuItem { Header = action.Title };

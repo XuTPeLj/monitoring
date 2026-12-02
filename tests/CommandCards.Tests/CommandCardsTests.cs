@@ -474,6 +474,14 @@ public class CommandCardsTests
                     logScroll.RaiseEvent(wheel);
                     logScroll.UpdateLayout();
                     Assert.True(wheel.Handled && logScroll.VerticalOffset < atEnd - 10, $"wheel handled {wheel.Handled} {atEnd} -> {logScroll.VerticalOffset} range {logScroll.ScrollableHeight}");
+
+                    var logBox = Find<RichTextBox>(window).Single(box => box.IsVisible);
+                    logBox.Focus();
+                    logBox.SelectAll();
+                    Assert.Contains("8.8.8.8", logBox.Selection.Text);
+                    Assert.True(logBox.IsReadOnly);
+                    ApplicationCommands.Copy.Execute(null, logBox);
+                    Assert.Contains("8.8.8.8", Clipboard.GetText());
                 }
                 catch (Exception ex)
                 {

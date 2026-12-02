@@ -101,6 +101,7 @@ public sealed class CardModel : INotifyPropertyChanged
     public string UnitText { get; private set; } = "";
     public bool ShowUnit => UnitText.Length > 0;
     public IReadOnlyList<string> Lines { get; private set; } = [];
+    public string ListText => string.Join("\n", Lines);
     public bool IsRunning { get; private set; }
     public bool CanRun => !IsRunning;
     public bool HasResult { get; private set; }

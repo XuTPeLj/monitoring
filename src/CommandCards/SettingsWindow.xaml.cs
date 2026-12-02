@@ -160,7 +160,6 @@ public partial class SettingsWindow : Window
         var city = rule?.Actions.Any(action => action.Kind == "city") ?? true;
         var copy = rule?.Actions.FirstOrDefault(action => action.Kind == "copy");
         var text = (Brush)FindResource("Text");
-        var muted = (Brush)FindResource("Muted");
         var pattern = new TextBox
         {
             Style = (Style)FindResource("FieldBox"),
@@ -195,12 +194,13 @@ public partial class SettingsWindow : Window
             Style = (Style)FindResource("ActionButton"),
             HorizontalAlignment = HorizontalAlignment.Left
         };
+        var label = (Style)FindResource("FieldLabel");
         var box = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        box.Children.Add(new TextBlock { Text = "Регулярное выражение", Foreground = muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 4) });
+        box.Children.Add(new TextBlock { Text = "Регулярное выражение", Style = label });
         box.Children.Add(pattern);
         box.Children.Add(cityBox);
         box.Children.Add(copyBox);
-        box.Children.Add(new TextBlock { Text = "Команда блокирования", Foreground = muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 4) });
+        box.Children.Add(new TextBlock { Text = "Команда блокирования", Style = label });
         box.Children.Add(command);
         box.Children.Add(remove);
         var holder = new Border

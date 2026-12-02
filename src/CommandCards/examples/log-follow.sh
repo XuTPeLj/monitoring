@@ -1,25 +1,19 @@
 #!/bin/bash
 # Печатает только новые байты лога. Своих сообщений нет.
-#
-# log-follow.sh ФАЙЛ [ФАЙЛ_ПОЗИЦИИ] [follow|from-start]
-#
-# follow: если позиции ещё нет, запоминает конец и ничего не печатает.
-# from-start: если позиции нет, печатает файл с начала.
-# Дальше каждый запуск добирает только дописанное.
-# Если лог стал короче, чтение начинается сначала.
+# Путь к логу задаётся в LOG и аргументом не передаётся.
+# Позиция — число байт при последнем чтении — лежит рядом со скриптом
+# в файле с именем этого скрипта и суффиксом .txt.
 
 set -eu
 
-LOG="${1:-}"
-STATE="${2:-}"
-MODE="${3:-follow}"
+SCRIPT="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
-if [ -z "$LOG" ] || [ ! -f "$LOG" ]; then
+# Лог. Меняется здесь.
+LOG="$(dirname "$SCRIPT")/sample.log"
+STATE="${SCRIPT}.txt"
+
+if [ ! -f "$LOG" ]; then
   exit 1
-fi
-
-if [ -z "$STATE" ]; then
-  STATE="${LOG}.offset"
 fi
 
 size=$(wc -c < "$LOG" | tr -d '[:space:]')
@@ -30,9 +24,6 @@ if [ -f "$STATE" ]; then
   if [ -z "$offset" ]; then
     offset=0
   fi
-elif [ "$MODE" != "from-start" ]; then
-  printf '%s\n' "$size" > "$STATE"
-  exit 0
 fi
 
 if [ "$offset" -gt "$size" ]; then

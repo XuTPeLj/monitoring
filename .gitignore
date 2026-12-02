@@ -5,3 +5,4 @@ obj/
 *.suo
 src/TopReport/history/
 *.offset
+src/CommandCards/examples/*.sh.txt

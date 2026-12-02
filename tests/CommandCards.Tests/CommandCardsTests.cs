@@ -75,15 +75,15 @@ public class CommandCardsTests
     [Fact]
     public void Form_checks_the_file_name_and_the_interval()
     {
-        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", "480", "", "", [], out var settings, out var fileName, out var error));
+        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", "480", "", "", "", [], out var settings, out var fileName, out var error));
         Assert.Equal("карта.json", fileName);
         Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.List, "шт.", 480), settings);
         Assert.Equal("", error);
 
-        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", "", "", "", [], out _, out _, out error));
+        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", "", "", "", "", [], out _, out _, out error));
         Assert.Contains("путь", error);
 
-        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", "", "", "", [], out _, out _, out error));
+        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", "", "", "", "", [], out _, out _, out error));
         Assert.Contains("Интервал", error);
     }
 
@@ -320,8 +320,31 @@ public class CommandCardsTests
             Directory.Delete(folder, true);
         }
 
-        Assert.False(CardForm.TryCreate("a.json", "", "", "10", "20", DisplayKind.Append, "", "", "", "(", [], out _, out _, out var error));
+        Assert.False(CardForm.TryCreate("a.json", "", "", "10", "20", DisplayKind.Append, "", "", "", "(", "", [], out _, out _, out var error));
         Assert.Contains("Фильтр", error);
+    }
+
+    [Fact]
+    public void Append_shows_a_grouped_line_once()
+    {
+        var card = new CardModel(new CardDocument(
+            "log.json",
+            new CardSettings("Лог", "echo", 5, 20, DisplayKind.Append, "", 320, null, "", null, ["alpha"]),
+            null));
+
+        card.Show(
+            OutputFormat.Present(DisplayKind.Append, new CommandResult(0, "alpha one\nalpha two\nbeta", "", false, false, null)),
+            card.Generation);
+        card.Show(
+            OutputFormat.Present(DisplayKind.Append, new CommandResult(0, "alpha three\nok", "", false, false, null)),
+            card.Generation);
+
+        Assert.Equal(
+            ["alpha one", "beta", "ok"],
+            card.AppendLines.Select(line => line.Pieces.Single().Text));
+
+        Assert.False(CardForm.TryCreate("a.json", "", "", "10", "20", DisplayKind.Append, "", "", "", "", "(", [], out _, out _, out var error));
+        Assert.Contains("Группировка", error);
     }
 
     [Fact]

@@ -18,7 +18,8 @@ public sealed record CardSettings(
     int Width = 320,
     LineRule[]? Rules = null,
     string ResultPath = "",
-    string[]? Filters = null)
+    string[]? Filters = null,
+    string[]? Groups = null)
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
@@ -30,6 +31,7 @@ public sealed record CardSettings(
 
     public LineRule[] RuleList => Rules ?? [];
     public string[] FilterList => Filters ?? [];
+    public string[] GroupList => Groups ?? [];
 
     public static int NormalizeWidth(int? width) =>
         width is null or 0 ? DefaultCardWidth : Math.Clamp(width.Value, MinCardWidth, MaxCardWidth);
@@ -48,6 +50,7 @@ public sealed record CardSettings(
             && Width == other.Width
             && ResultPath == other.ResultPath
             && SameTexts(FilterList, other.FilterList)
+            && SameTexts(GroupList, other.GroupList)
             && SameRules(RuleList, other.RuleList);
     }
 
@@ -65,6 +68,8 @@ public sealed record CardSettings(
         hash.Add(RuleList.Length);
         foreach (var filter in FilterList)
             hash.Add(filter);
+        foreach (var group in GroupList)
+            hash.Add(group);
         return hash.ToHashCode();
     }
 
@@ -115,7 +120,8 @@ public sealed record CardSettings(
         int? width = null,
         LineRule[]? rules = null,
         string? resultPath = null,
-        string[]? filters = null) =>
+        string[]? filters = null,
+        string[]? groups = null) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
@@ -126,7 +132,8 @@ public sealed record CardSettings(
             NormalizeWidth(width),
             rules is { Length: > 0 } ? rules : null,
             resultPath?.Trim() ?? "",
-            NormalizeFilters(filters));
+            NormalizeFilters(filters),
+            NormalizeFilters(groups));
 }
 
 public sealed class DisplayChoice
@@ -194,6 +201,7 @@ internal static class CardForm
         string? widthText,
         string? resultPath,
         string? filterText,
+        string? groupText,
         LineRule[] rules,
         out CardSettings settings,
         out string normalizedFileName,
@@ -250,6 +258,20 @@ internal static class CardForm
             }
         }
 
+        var groups = CardSettings.NormalizeFilters(SplitFilters(groupText));
+        foreach (var group in groups ?? [])
+        {
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(group);
+            }
+            catch (ArgumentException)
+            {
+                error = "Группировка строк не читается: " + group;
+                return false;
+            }
+        }
+
         foreach (var rule in rules)
         {
             if (string.IsNullOrWhiteSpace(rule.Pattern))
@@ -291,7 +313,8 @@ internal static class CardForm
             width,
             rules.Length == 0 ? null : rules,
             normalizedResult,
-            filters);
+            filters,
+            groups);
         error = "";
         return true;
     }

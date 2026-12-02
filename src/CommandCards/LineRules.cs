@@ -228,3 +228,87 @@ internal static class LineFilter
         return compiled;
     }
 }
+
+internal static class LineGroup
+{
+    public static IReadOnlyList<string> Collapse(
+        IReadOnlyList<string> lines,
+        IReadOnlyList<string> patterns,
+        IReadOnlyList<string> alreadyShown)
+    {
+        var compiled = Compile(patterns);
+        if (compiled.Count == 0 || lines.Count == 0)
+            return lines;
+
+        var seen = new bool[compiled.Count];
+        foreach (var line in alreadyShown)
+            Mark(compiled, seen, line);
+
+        var kept = new List<string>();
+        foreach (var line in lines)
+        {
+            var hits = Hits(compiled, line);
+            if (hits.Any(index => seen[index]))
+                continue;
+
+            kept.Add(line);
+            foreach (var index in hits)
+                seen[index] = true;
+        }
+
+        return kept;
+    }
+
+    private static void Mark(IReadOnlyList<Regex> patterns, bool[] seen, string line)
+    {
+        for (var i = 0; i < patterns.Count; i++)
+        {
+            if (Matches(patterns[i], line))
+                seen[i] = true;
+        }
+    }
+
+    private static List<int> Hits(IReadOnlyList<Regex> patterns, string line)
+    {
+        var hits = new List<int>();
+        for (var i = 0; i < patterns.Count; i++)
+        {
+            if (Matches(patterns[i], line))
+                hits.Add(i);
+        }
+
+        return hits;
+    }
+
+    private static bool Matches(Regex pattern, string line)
+    {
+        try
+        {
+            return pattern.IsMatch(line);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return false;
+        }
+    }
+
+    private static List<Regex> Compile(IReadOnlyList<string> patterns)
+    {
+        var compiled = new List<Regex>();
+        foreach (var pattern in patterns)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+                continue;
+
+            try
+            {
+                compiled.Add(new Regex(pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)));
+            }
+            catch (ArgumentException)
+            {
+            }
+        }
+
+        return compiled;
+    }
+}

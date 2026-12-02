@@ -124,6 +124,19 @@
                     <TextBlock Text="Одна регулярка на строку. Подходящая строка не показывается и не пишется в файл результата. Пустое поле показывает всё."
                                Foreground="{StaticResource Muted}"
                                FontSize="12"
+                               Margin="0,4,0,12"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="Группировка строк" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="GroupBox"
+                             Style="{StaticResource FieldBox}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="72"
+                             FontFamily="Consolas"
+                             VerticalScrollBarVisibility="Auto"/>
+                    <TextBlock Text="Одна регулярка на строку. Первая подходящая строка остаётся на экране. Следующие строки, которые подходят под ту же регулярку, не показываются и не пишутся в файл результата."
+                               Foreground="{StaticResource Muted}"
+                               FontSize="12"
                                Margin="0,4,0,0"
                                TextWrapping="Wrap"/>
                 </StackPanel>

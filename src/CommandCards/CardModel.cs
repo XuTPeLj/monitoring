@@ -129,6 +129,7 @@ public sealed class CardModel : INotifyPropertyChanged
         var unitChanged = Settings.Unit != document.Settings.Unit;
         var pathChanged = !string.Equals(Settings.ResultPath, document.Settings.ResultPath, StringComparison.OrdinalIgnoreCase);
         var filtersChanged = !SameFilters(Settings.FilterList, document.Settings.FilterList);
+        var groupsChanged = !SameFilters(Settings.GroupList, document.Settings.GroupList);
         var changed = LoadError != document.LoadError
             || Settings.Command != document.Settings.Command
             || Settings.Display != document.Settings.Display;
@@ -152,7 +153,7 @@ public sealed class CardModel : INotifyPropertyChanged
         {
             LoadSavedResult();
         }
-        else if (filtersChanged)
+        else if (filtersChanged || groupsChanged)
         {
             RefilterShown();
         }
@@ -206,7 +207,7 @@ public sealed class CardModel : INotifyPropertyChanged
             AppendChartPoint(chartValue);
         if (Settings.Display == DisplayKind.Append)
         {
-            var kept = LineFilter.Keep(output.Lines, Settings.FilterList);
+            var kept = VisibleLines(output.Lines, continueGroups: true);
             if (kept.Count > 0)
             {
                 foreach (var line in kept)
@@ -308,7 +309,7 @@ public sealed class CardModel : INotifyPropertyChanged
             return;
         }
 
-        lines = LineFilter.Keep(lines, Settings.FilterList);
+        lines = VisibleLines(lines, continueGroups: false);
         if (lines.Count > LineText.MaxAppendLines)
             lines = lines.Skip(lines.Count - LineText.MaxAppendLines).ToArray();
 
@@ -340,15 +341,24 @@ public sealed class CardModel : INotifyPropertyChanged
             return;
         }
 
-        var kept = LineFilter.Keep(
+        var kept = VisibleLines(
             AppendLines.Select(line => string.Concat(line.Pieces.Select(piece => piece.Text))).ToArray(),
-            Settings.FilterList);
+            continueGroups: false);
         AppendLines.Clear();
         foreach (var line in kept)
             AppendLines.Add(LineText.Split(line, Settings.RuleList));
 
         TailVersion++;
         HasResult = AppendLines.Count > 0;
+    }
+
+    private IReadOnlyList<string> VisibleLines(IReadOnlyList<string> lines, bool continueGroups)
+    {
+        var kept = LineFilter.Keep(lines, Settings.FilterList);
+        var prior = continueGroups
+            ? AppendLines.Select(line => string.Concat(line.Pieces.Select(piece => piece.Text))).ToArray()
+            : [];
+        return LineGroup.Collapse(kept, Settings.GroupList, prior);
     }
 
     private static bool SameFilters(string[] left, string[] right)

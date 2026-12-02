@@ -202,7 +202,8 @@ internal static class CardFolder
                 ReadRules(dto.Rules),
                 dto.ResultPath,
                 ReadFilters(dto.Filters),
-                ReadFilters(dto.Groups)),
+                ReadFilters(dto.Groups),
+                ReadReplacements(dto.Replacements)),
                 null);
         }
         catch (JsonException)
@@ -232,6 +233,13 @@ internal static class CardFolder
             ResultPath = settings.ResultPath,
             Filters = settings.FilterList.Length == 0 ? null : settings.FilterList,
             Groups = settings.GroupList.Length == 0 ? null : settings.GroupList,
+            Replacements = settings.ReplacementList.Length == 0
+                ? null
+                : settings.ReplacementList.Select(item => new ReplacementDto
+                {
+                    Pattern = item.Pattern,
+                    Text = item.Text
+                }).ToArray(),
             Rules = settings.RuleList.Select(rule => new RuleDto
             {
                 Pattern = rule.Pattern,
@@ -332,11 +340,21 @@ internal static class CardFolder
         public string? ResultPath { get; set; }
         public string[]? Filters { get; set; }
         public string[]? Groups { get; set; }
+        public ReplacementDto[]? Replacements { get; set; }
         public RuleDto[]? Rules { get; set; }
     }
 
     private static string[] ReadFilters(string[]? filters) =>
         CardSettings.NormalizeFilters(filters) ?? [];
+
+    private static LineReplacement[] ReadReplacements(ReplacementDto[]? replacements)
+    {
+        if (replacements is null || replacements.Length == 0)
+            return [];
+
+        return CardSettings.NormalizeReplacements(replacements.Select(item =>
+            new LineReplacement(item.Pattern ?? "", item.Text ?? ""))) ?? [];
+    }
 
     private static LineRule[] ReadRules(RuleDto[]? rules)
     {
@@ -376,6 +394,12 @@ internal static class CardFolder
     {
         public string? Pattern { get; set; }
         public ActionDto[]? Actions { get; set; }
+    }
+
+    private sealed class ReplacementDto
+    {
+        public string? Pattern { get; set; }
+        public string? Text { get; set; }
     }
 
     private sealed class ActionDto

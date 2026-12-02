@@ -157,6 +157,19 @@
                            Margin="0,0,0,12"
                            TextWrapping="Wrap"/>
 
+                <TextBlock Text="Подмены" Style="{StaticResource FieldLabel}"/>
+                <TextBlock Text="Если фрагмент строки подходит под регулярку, он заменяется на заданный текст. Например, IP — (Мой)."
+                           Foreground="{StaticResource Muted}"
+                           FontSize="12"
+                           Margin="0,0,0,8"
+                           TextWrapping="Wrap"/>
+                <StackPanel x:Name="ReplacementsPanel"/>
+                <Button Content="Добавить подмену"
+                        Style="{StaticResource ActionButton}"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,0,12"
+                        Click="AddReplacement_Click"/>
+
                 <TextBlock Text="Разбор строк" Style="{StaticResource FieldLabel}"/>
                 <TextBlock Text="Правый щелчок по найденному фрагменту открывает действия. В команде {ip} — адрес из группы, {match} — всё совпадение."
                            Foreground="{StaticResource Muted}"

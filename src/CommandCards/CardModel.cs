@@ -130,6 +130,7 @@ public sealed class CardModel : INotifyPropertyChanged
         var pathChanged = !string.Equals(Settings.ResultPath, document.Settings.ResultPath, StringComparison.OrdinalIgnoreCase);
         var filtersChanged = !SameFilters(Settings.FilterList, document.Settings.FilterList);
         var groupsChanged = !SameFilters(Settings.GroupList, document.Settings.GroupList);
+        var replacementsChanged = !Settings.ReplacementList.SequenceEqual(document.Settings.ReplacementList);
         var changed = LoadError != document.LoadError
             || Settings.Command != document.Settings.Command
             || Settings.Display != document.Settings.Display;
@@ -153,7 +154,7 @@ public sealed class CardModel : INotifyPropertyChanged
         {
             LoadSavedResult();
         }
-        else if (filtersChanged || groupsChanged)
+        else if (filtersChanged || groupsChanged || replacementsChanged)
         {
             RefilterShown();
         }
@@ -197,12 +198,12 @@ public sealed class CardModel : INotifyPropertyChanged
         StateLabel = output.State;
         _settledState = output.State;
         _clock = DateTime.Now.ToString("HH:mm:ss");
-        BodyText = output.Text;
-        Headline = output.Headline;
-        Detail = output.Detail;
+        BodyText = LineReplace.Apply(output.Text, Settings.ReplacementList);
+        Headline = LineReplace.Apply(output.Headline, Settings.ReplacementList);
+        Detail = LineReplace.Apply(output.Detail, Settings.ReplacementList);
         UnitText = output.Unit;
         _numeric = output.Numeric;
-        Lines = output.Lines;
+        Lines = LineReplace.Apply(output.Lines, Settings.ReplacementList);
         if (Settings.Display == DisplayKind.Chart && output.ChartValue is double chartValue)
             AppendChartPoint(chartValue);
         if (Settings.Display == DisplayKind.Append)
@@ -358,7 +359,7 @@ public sealed class CardModel : INotifyPropertyChanged
         var prior = continueGroups
             ? AppendLines.Select(line => string.Concat(line.Pieces.Select(piece => piece.Text))).ToArray()
             : [];
-        return LineGroup.Collapse(kept, Settings.GroupList, prior);
+        return LineReplace.Apply(LineGroup.Collapse(kept, Settings.GroupList, prior), Settings.ReplacementList);
     }
 
     private static bool SameFilters(string[] left, string[] right)

@@ -4,6 +4,8 @@ namespace CommandCards;
 
 public sealed record LineAction(string Title, string Kind, string Command);
 
+public sealed record LineReplacement(string Pattern, string Text);
+
 public sealed class LineRule : IEquatable<LineRule>
 {
     public LineRule(string pattern, IReadOnlyList<LineAction> actions)
@@ -310,5 +312,36 @@ internal static class LineGroup
         }
 
         return compiled;
+    }
+}
+
+internal static class LineReplace
+{
+    public static IReadOnlyList<string> Apply(IReadOnlyList<string> lines, IReadOnlyList<LineReplacement> rules)
+    {
+        if (rules.Count == 0 || lines.Count == 0)
+            return lines;
+
+        return lines.Select(line => Apply(line, rules)).ToArray();
+    }
+
+    public static string Apply(string line, IReadOnlyList<LineReplacement> rules)
+    {
+        foreach (var rule in rules)
+        {
+            if (string.IsNullOrWhiteSpace(rule.Pattern))
+                continue;
+
+            try
+            {
+                var regex = new Regex(rule.Pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+                line = regex.Replace(line, _ => rule.Text);
+            }
+            catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
+            {
+            }
+        }
+
+        return line;
     }
 }

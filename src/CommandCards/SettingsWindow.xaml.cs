@@ -39,6 +39,14 @@ public partial class SettingsWindow : Window
         GroupBox.Text = string.Join("\n", settings.GroupList);
         UpdateResultPathVisibility();
 
+        if (settings.ReplacementList.Length == 0)
+            ReplacementsPanel.Children.Clear();
+        else
+        {
+            foreach (var replacement in settings.ReplacementList)
+                AddReplacementEditor(replacement);
+        }
+
         if (settings.RuleList.Length == 0)
             RulesPanel.Children.Clear();
         else
@@ -86,6 +94,12 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        if (!TryReadReplacements(out var replacements, out var replacementError))
+        {
+            ErrorText.Text = replacementError;
+            return;
+        }
+
         if (!CardForm.TryCreate(
                 FileNameBox.Text,
                 TitleBox.Text,
@@ -99,6 +113,7 @@ public partial class SettingsWindow : Window
                 FilterBox.Text,
                 GroupBox.Text,
                 rules,
+                replacements,
                 out var settings,
                 out var fileName,
                 out var error))
@@ -151,6 +166,72 @@ public partial class SettingsWindow : Window
         if (dialog.ShowDialog(this) == true)
             ResultPathBox.Text = dialog.FileName;
     }
+
+    private void AddReplacement_Click(object sender, RoutedEventArgs e) =>
+        AddReplacementEditor(null);
+
+    private void AddReplacementEditor(LineReplacement? replacement)
+    {
+        var pattern = new TextBox
+        {
+            Style = (Style)FindResource("FieldBox"),
+            Text = replacement?.Pattern ?? "",
+            Margin = new Thickness(0, 0, 0, 8),
+            FontFamily = new FontFamily("Consolas")
+        };
+        var text = new TextBox
+        {
+            Style = (Style)FindResource("FieldBox"),
+            Text = replacement?.Text ?? "",
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        var remove = new Button
+        {
+            Content = "Удалить подмену",
+            Style = (Style)FindResource("ActionButton"),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        var label = (Style)FindResource("FieldLabel");
+        var box = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        box.Children.Add(new TextBlock { Text = "Регулярка", Style = label });
+        box.Children.Add(pattern);
+        box.Children.Add(new TextBlock { Text = "Текст", Style = label });
+        box.Children.Add(text);
+        box.Children.Add(remove);
+        var holder = new Border
+        {
+            BorderBrush = (Brush)FindResource("Line"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10),
+            Margin = new Thickness(0, 0, 0, 8),
+            Child = box,
+            Tag = new ReplacementEditor(pattern, text)
+        };
+        remove.Click += (_, _) => ReplacementsPanel.Children.Remove(holder);
+        ReplacementsPanel.Children.Add(holder);
+    }
+
+    private bool TryReadReplacements(out LineReplacement[] replacements, out string error)
+    {
+        var list = new List<LineReplacement>();
+        foreach (var child in ReplacementsPanel.Children)
+        {
+            if (child is not Border { Tag: ReplacementEditor editor })
+                continue;
+
+            if (string.IsNullOrWhiteSpace(editor.Pattern.Text) && string.IsNullOrEmpty(editor.Text.Text))
+                continue;
+
+            list.Add(new LineReplacement(editor.Pattern.Text.Trim(), editor.Text.Text));
+        }
+
+        replacements = list.ToArray();
+        error = "";
+        return true;
+    }
+
+    private sealed record ReplacementEditor(TextBox Pattern, TextBox Text);
 
     private void AddRule_Click(object sender, RoutedEventArgs e) =>
         AddRuleEditor(null);

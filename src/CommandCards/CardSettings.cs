@@ -19,7 +19,8 @@ public sealed record CardSettings(
     LineRule[]? Rules = null,
     string ResultPath = "",
     string[]? Filters = null,
-    string[]? Groups = null)
+    string[]? Groups = null,
+    LineReplacement[]? Replacements = null)
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
@@ -32,6 +33,7 @@ public sealed record CardSettings(
     public LineRule[] RuleList => Rules ?? [];
     public string[] FilterList => Filters ?? [];
     public string[] GroupList => Groups ?? [];
+    public LineReplacement[] ReplacementList => Replacements ?? [];
 
     public static int NormalizeWidth(int? width) =>
         width is null or 0 ? DefaultCardWidth : Math.Clamp(width.Value, MinCardWidth, MaxCardWidth);
@@ -51,6 +53,7 @@ public sealed record CardSettings(
             && ResultPath == other.ResultPath
             && SameTexts(FilterList, other.FilterList)
             && SameTexts(GroupList, other.GroupList)
+            && SameReplacements(ReplacementList, other.ReplacementList)
             && SameRules(RuleList, other.RuleList);
     }
 
@@ -70,6 +73,8 @@ public sealed record CardSettings(
             hash.Add(filter);
         foreach (var group in GroupList)
             hash.Add(group);
+        foreach (var replacement in ReplacementList)
+            hash.Add(replacement);
         return hash.ToHashCode();
     }
 
@@ -101,12 +106,38 @@ public sealed record CardSettings(
         return true;
     }
 
+    private static bool SameReplacements(LineReplacement[] left, LineReplacement[] right)
+    {
+        if (left.Length != right.Length)
+            return false;
+
+        for (var i = 0; i < left.Length; i++)
+        {
+            if (left[i] != right[i])
+                return false;
+        }
+
+        return true;
+    }
+
     internal static string[]? NormalizeFilters(IEnumerable<string>? filters)
     {
         if (filters is null)
             return null;
 
         var list = filters.Select(filter => filter.Trim()).Where(filter => filter.Length > 0).ToArray();
+        return list.Length == 0 ? null : list;
+    }
+
+    internal static LineReplacement[]? NormalizeReplacements(IEnumerable<LineReplacement>? replacements)
+    {
+        if (replacements is null)
+            return null;
+
+        var list = replacements
+            .Select(item => new LineReplacement(item.Pattern.Trim(), item.Text ?? ""))
+            .Where(item => item.Pattern.Length > 0)
+            .ToArray();
         return list.Length == 0 ? null : list;
     }
 
@@ -121,7 +152,8 @@ public sealed record CardSettings(
         LineRule[]? rules = null,
         string? resultPath = null,
         string[]? filters = null,
-        string[]? groups = null) =>
+        string[]? groups = null,
+        LineReplacement[]? replacements = null) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
@@ -133,7 +165,8 @@ public sealed record CardSettings(
             rules is { Length: > 0 } ? rules : null,
             resultPath?.Trim() ?? "",
             NormalizeFilters(filters),
-            NormalizeFilters(groups));
+            NormalizeFilters(groups),
+            NormalizeReplacements(replacements));
 }
 
 public sealed class DisplayChoice
@@ -203,6 +236,7 @@ internal static class CardForm
         string? filterText,
         string? groupText,
         LineRule[] rules,
+        LineReplacement[] replacements,
         out CardSettings settings,
         out string normalizedFileName,
         out string error)
@@ -272,6 +306,20 @@ internal static class CardForm
             }
         }
 
+        var normalizedReplacements = CardSettings.NormalizeReplacements(replacements);
+        foreach (var replacement in normalizedReplacements ?? [])
+        {
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(replacement.Pattern);
+            }
+            catch (ArgumentException)
+            {
+                error = "Подмена не читается: " + replacement.Pattern;
+                return false;
+            }
+        }
+
         foreach (var rule in rules)
         {
             if (string.IsNullOrWhiteSpace(rule.Pattern))
@@ -314,7 +362,8 @@ internal static class CardForm
             rules.Length == 0 ? null : rules,
             normalizedResult,
             filters,
-            groups);
+            groups,
+            normalizedReplacements);
         error = "";
         return true;
     }

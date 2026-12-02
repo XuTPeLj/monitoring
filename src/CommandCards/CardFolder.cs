@@ -53,7 +53,15 @@ internal static class CardFolder
                         new LineAction("Копировать команду блокирования", "copy", LineText.DefaultBlockCommand)
                     ])
             ],
-            "../examples/log-result.txt"))
+            "../examples/log-result.txt")),
+        new("05-порты.json", new CardSettings(
+            "Порты",
+            "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\netstat-changes.sh'",
+            10,
+            20,
+            DisplayKind.List,
+            "",
+            720))
     ];
 
     public static string DirectoryPath()

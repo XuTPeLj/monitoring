@@ -1,0 +1,9 @@
+{
+  "title": "Порты",
+  "command": "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\netstat-changes.sh'",
+  "intervalSeconds": 10,
+  "timeoutSeconds": 20,
+  "display": "list",
+  "unit": "",
+  "width": 720
+}

@@ -1,7 +1,0 @@
-{
-  "title": "Компьютер",
-  "command": "$env:COMPUTERNAME",
-  "intervalSeconds": 30,
-  "timeoutSeconds": 20,
-  "display": "list"
-}

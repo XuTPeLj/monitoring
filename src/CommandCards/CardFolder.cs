@@ -27,24 +27,24 @@ internal static class CardFolder
 
     internal static IReadOnlyList<SampleCard> Samples { get; } =
     [
-        new("01-время.json", new CardSettings("Время", "Get-Date -Format HH:mm:ss", 5, 20, DisplayKind.LastValue)),
-        new("02-компьютер.json", new CardSettings("Компьютер", "$env:COMPUTERNAME", 30, 20, DisplayKind.List)),
-        new("03-процессы.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Chart, "шт.")),
-        new("04-диски.json", new CardSettings(
+        new("01-последнее-значение.json", new CardSettings("Время", "Get-Date -Format HH:mm:ss", 5, 20, DisplayKind.LastValue, "", 280)),
+        new("02-весь-список.json", new CardSettings(
             "Диски",
             "Get-PSDrive -PSProvider FileSystem | Select-Object -ExpandProperty Name",
-            60,
+            30,
             20,
-            DisplayKind.List)),
-        new("05-проверка.json", new CardSettings("Проверка", "Write-Output 'готово'", 60, 20, DisplayKind.LastValue)),
-        new("06-лог.json", new CardSettings(
+            DisplayKind.List,
+            "",
+            320)),
+        new("03-график.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Chart, "шт.", 420)),
+        new("04-лог.json", new CardSettings(
             "Лог",
             "wsl.exe -e bash -lc \"cd /mnt/d/1/monitoring/monitoring && bash src/CommandCards/examples/log-follow.sh src/CommandCards/examples/sample.log src/CommandCards/examples/sample.log.offset from-start\"",
             5,
             20,
             DisplayKind.Append,
             "",
-            560,
+            640,
             [
                 new LineRule(
                     LineText.DefaultPattern,

@@ -4,5 +4,6 @@
   "intervalSeconds": 15,
   "timeoutSeconds": 20,
   "display": "chart",
-  "unit": "шт."
+  "unit": "шт.",
+  "width": 420
 }

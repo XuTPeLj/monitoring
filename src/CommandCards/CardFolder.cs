@@ -52,7 +52,8 @@ internal static class CardFolder
                         new LineAction("Город этого IP", "city", ""),
                         new LineAction("Копировать команду блокирования", "copy", LineText.DefaultBlockCommand)
                     ])
-            ]))
+            ],
+            "../examples/log-result.txt"))
     ];
 
     public static string DirectoryPath()
@@ -174,7 +175,8 @@ internal static class CardFolder
                 dto.Display,
                 dto.Unit,
                 dto.Width,
-                ReadRules(dto.Rules)),
+                ReadRules(dto.Rules),
+                dto.ResultPath),
                 null);
         }
         catch (JsonException)
@@ -201,6 +203,7 @@ internal static class CardFolder
             Display = DisplayKindText.ToJson(settings.Display),
             Unit = settings.Unit,
             Width = settings.Width,
+            ResultPath = settings.ResultPath,
             Rules = settings.RuleList.Select(rule => new RuleDto
             {
                 Pattern = rule.Pattern,
@@ -298,6 +301,7 @@ internal static class CardFolder
         public string? Display { get; set; }
         public string? Unit { get; set; }
         public int? Width { get; set; }
+        public string? ResultPath { get; set; }
         public RuleDto[]? Rules { get; set; }
     }
 

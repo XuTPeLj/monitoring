@@ -6,3 +6,4 @@ obj/
 src/TopReport/history/
 *.offset
 src/CommandCards/examples/*.sh.txt
+src/CommandCards/examples/log-result.txt

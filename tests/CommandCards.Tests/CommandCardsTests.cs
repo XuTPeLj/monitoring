@@ -75,15 +75,15 @@ public class CommandCardsTests
     [Fact]
     public void Form_checks_the_file_name_and_the_interval()
     {
-        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", "480", [], out var settings, out var fileName, out var error));
+        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", "480", "", [], out var settings, out var fileName, out var error));
         Assert.Equal("карта.json", fileName);
         Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.List, "шт.", 480), settings);
         Assert.Equal("", error);
 
-        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", "", [], out _, out _, out error));
+        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", "", "", [], out _, out _, out error));
         Assert.Contains("путь", error);
 
-        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", "", [], out _, out _, out error));
+        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", "", "", [], out _, out _, out error));
         Assert.Contains("Интервал", error);
     }
 
@@ -258,6 +258,38 @@ public class CommandCardsTests
         Assert.Equal("iptables -I INPUT -s 8.8.8.8 -j DROP", LineText.Fill(LineText.DefaultBlockCommand, ip.MatchValue, ip.Groups));
         Assert.True(TailScroll.ShouldFollow(100, 40, 140));
         Assert.False(TailScroll.ShouldFollow(0, 40, 200));
+    }
+
+    [Fact]
+    public void Append_card_shows_the_result_file_and_auto_update_appends_to_it()
+    {
+        var folder = NewFolder();
+        try
+        {
+            var result = Path.Combine(folder, "result.txt");
+            File.WriteAllText(result, "old line\n");
+            var card = new CardModel(new CardDocument(
+                Path.Combine(folder, "log.json"),
+                new CardSettings("Лог", "echo", 5, 20, DisplayKind.Append, "", 320, null, result),
+                null));
+
+            Assert.Equal("old line", card.AppendLines.Single().Pieces.Single().Text);
+
+            card.Show(OutputFormat.Present(DisplayKind.Append, new CommandResult(0, "manual", "", false, false, null)), card.Generation);
+            Assert.DoesNotContain("manual", File.ReadAllText(result));
+
+            card.SetAutomatic(true);
+            Assert.Equal("old line", card.AppendLines.Single().Pieces.Single().Text);
+            card.Show(OutputFormat.Present(DisplayKind.Append, new CommandResult(0, "fresh", "", false, false, null)), card.Generation);
+
+            var saved = File.ReadAllText(result).Replace("\r\n", "\n");
+            Assert.Equal("old line\nfresh\n", saved);
+            Assert.Equal(["old line", "fresh"], card.AppendLines.Select(line => line.Pieces.Single().Text));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [Fact]

@@ -93,6 +93,28 @@
                            Margin="0,0,0,12"
                            TextWrapping="Wrap"/>
 
+                <StackPanel x:Name="ResultPathPanel" Margin="0,0,0,12">
+                    <TextBlock Text="Файл результата" Style="{StaticResource FieldLabel}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ResultPathBox" Style="{StaticResource FieldBox}"/>
+                        <Button Grid.Column="1"
+                                Content="Обзор"
+                                Style="{StaticResource ActionButton}"
+                                Margin="8,0,0,0"
+                                Click="ChooseResult_Click"
+                                ToolTip="Выбрать файл, куда дописывать строки"/>
+                    </Grid>
+                    <TextBlock Text="Для вида «Дополнять строками». При включении автообновления файл сразу показывается на карточке, новые строки дописываются в него. Путь полный или относительно файла карточки."
+                               Foreground="{StaticResource Muted}"
+                               FontSize="12"
+                               Margin="0,4,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+
                 <TextBlock Text="Единица" Style="{StaticResource FieldLabel}"/>
                 <TextBox x:Name="UnitBox" Style="{StaticResource FieldBox}" Margin="0,0,0,4"/>
                 <TextBlock Text="Для числа: %, шт., МБ. Если команда уже пишет единицу, поле можно оставить пустым."

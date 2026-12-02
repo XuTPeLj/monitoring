@@ -29,9 +29,13 @@ public partial class SettingsWindow : Window
         UnitBox.Text = settings.Unit;
         WidthBox.Text = settings.Width.ToString(System.Globalization.CultureInfo.InvariantCulture);
         DisplayBox.ItemsSource = DisplayKindText.Choices;
+        DisplayBox.SelectionChanged += (_, _) => UpdateResultPathVisibility();
         DisplayBox.SelectedValue = settings.Display;
         if (DisplayBox.SelectedIndex < 0)
             DisplayBox.SelectedIndex = 0;
+
+        ResultPathBox.Text = settings.ResultPath;
+        UpdateResultPathVisibility();
 
         if (settings.RuleList.Length == 0)
             RulesPanel.Children.Clear();
@@ -89,6 +93,7 @@ public partial class SettingsWindow : Window
                 display,
                 UnitBox.Text,
                 WidthBox.Text,
+                ResultPathBox.Text,
                 rules,
                 out var settings,
                 out var fileName,
@@ -116,6 +121,31 @@ public partial class SettingsWindow : Window
 
         Outcome = SettingsOutcome.Saved;
         DialogResult = true;
+    }
+
+    private void UpdateResultPathVisibility()
+    {
+        ResultPathPanel.Visibility = DisplayBox.SelectedValue is DisplayKind.Append
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void ChooseResult_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Файл результата",
+            Filter = "Текст|*.txt;*.log|Все файлы|*.*",
+            FileName = Path.GetFileName(ResultPathBox.Text.Trim()),
+            CheckFileExists = false,
+            OverwritePrompt = false
+        };
+        var folder = Path.GetDirectoryName(ResultPathBox.Text.Trim());
+        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+            dialog.InitialDirectory = folder;
+
+        if (dialog.ShowDialog(this) == true)
+            ResultPathBox.Text = dialog.FileName;
     }
 
     private void AddRule_Click(object sender, RoutedEventArgs e) =>

@@ -63,7 +63,10 @@ public sealed class CardModel : INotifyPropertyChanged
         if (document.LoadError is not null)
             ShowLoadError(document.LoadError);
         else
+        {
             ClearResult();
+            LoadSavedResult();
+        }
     }
 
     public ObservableCollection<LogLine> AppendLines { get; } = new();
@@ -124,6 +127,7 @@ public sealed class CardModel : INotifyPropertyChanged
     internal bool Replace(CardDocument document, bool keepResult)
     {
         var unitChanged = Settings.Unit != document.Settings.Unit;
+        var pathChanged = !string.Equals(Settings.ResultPath, document.Settings.ResultPath, StringComparison.OrdinalIgnoreCase);
         var changed = LoadError != document.LoadError
             || Settings.Command != document.Settings.Command
             || Settings.Display != document.Settings.Display;
@@ -138,7 +142,14 @@ public sealed class CardModel : INotifyPropertyChanged
             if (document.LoadError is not null)
                 ShowLoadError(document.LoadError);
             else
+            {
                 ClearResult();
+                LoadSavedResult();
+            }
+        }
+        else if (pathChanged)
+        {
+            LoadSavedResult();
         }
         else if (unitChanged && HasResult && Settings.Display is DisplayKind.LastValue or DisplayKind.Chart)
         {
@@ -155,6 +166,9 @@ public sealed class CardModel : INotifyPropertyChanged
             return;
 
         IsAutomatic = value;
+        if (value)
+            LoadSavedResult();
+
         Notify();
     }
 
@@ -194,6 +208,9 @@ public sealed class CardModel : INotifyPropertyChanged
 
                 while (AppendLines.Count > LineText.MaxAppendLines)
                     AppendLines.RemoveAt(0);
+
+                if (IsAutomatic && output.Ok)
+                    TryAppendResult(output.Lines);
 
                 TailVersion++;
             }
@@ -264,6 +281,55 @@ public sealed class CardModel : INotifyPropertyChanged
         Lines = [];
         AppendLines.Clear();
         _points.Clear();
+    }
+
+    private void LoadSavedResult()
+    {
+        if (LoadError != null || Settings.Display != DisplayKind.Append)
+            return;
+
+        var path = ResultFile.Resolve(Settings.ResultPath, FilePath);
+        if (path.Length == 0)
+            return;
+
+        IReadOnlyList<string> lines;
+        try
+        {
+            lines = ResultFile.ReadLines(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        if (lines.Count > LineText.MaxAppendLines)
+            lines = lines.Skip(lines.Count - LineText.MaxAppendLines).ToArray();
+
+        AppendLines.Clear();
+        foreach (var line in lines)
+            AppendLines.Add(LineText.Split(line, Settings.RuleList));
+
+        TailVersion++;
+        if (AppendLines.Count == 0)
+            return;
+
+        _forceText = false;
+        HasResult = true;
+        Ok = true;
+        Failed = false;
+        StateLabel = "Из файла";
+        _settledState = StateLabel;
+    }
+
+    private void TryAppendResult(IReadOnlyList<string> lines)
+    {
+        try
+        {
+            ResultFile.AppendLines(ResultFile.Resolve(Settings.ResultPath, FilePath), lines);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     private void AppendChartPoint(double value)

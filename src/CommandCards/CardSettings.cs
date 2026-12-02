@@ -16,7 +16,8 @@ public sealed record CardSettings(
     DisplayKind Display,
     string Unit = "",
     int Width = 320,
-    LineRule[]? Rules = null)
+    LineRule[]? Rules = null,
+    string ResultPath = "")
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
@@ -43,11 +44,24 @@ public sealed record CardSettings(
             && Display == other.Display
             && Unit == other.Unit
             && Width == other.Width
+            && ResultPath == other.ResultPath
             && SameRules(RuleList, other.RuleList);
     }
 
-    public override int GetHashCode() =>
-        HashCode.Combine(Title, Command, IntervalSeconds, TimeoutSeconds, Display, Unit, Width, RuleList.Length);
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Title);
+        hash.Add(Command);
+        hash.Add(IntervalSeconds);
+        hash.Add(TimeoutSeconds);
+        hash.Add(Display);
+        hash.Add(Unit);
+        hash.Add(Width);
+        hash.Add(ResultPath);
+        hash.Add(RuleList.Length);
+        return hash.ToHashCode();
+    }
 
     private static bool SameRules(LineRule[] left, LineRule[] right)
     {
@@ -71,7 +85,8 @@ public sealed record CardSettings(
         string? display,
         string? unit = null,
         int? width = null,
-        LineRule[]? rules = null) =>
+        LineRule[]? rules = null,
+        string? resultPath = null) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
@@ -80,7 +95,8 @@ public sealed record CardSettings(
             DisplayKindText.Parse(display),
             unit?.Trim() ?? "",
             NormalizeWidth(width),
-            rules is { Length: > 0 } ? rules : null);
+            rules is { Length: > 0 } ? rules : null,
+            resultPath?.Trim() ?? "");
 }
 
 public sealed class DisplayChoice
@@ -146,6 +162,7 @@ internal static class CardForm
         DisplayKind display,
         string? unit,
         string? widthText,
+        string? resultPath,
         LineRule[] rules,
         out CardSettings settings,
         out string normalizedFileName,
@@ -178,6 +195,13 @@ internal static class CardForm
         if (!TryParseWidth(widthText, out var width))
         {
             error = "Ширина — целое число пикселей от 240 до 1200.";
+            return false;
+        }
+
+        var normalizedResult = (resultPath ?? "").Trim();
+        if (normalizedResult.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+        {
+            error = "Недопустимый путь к файлу результата.";
             return false;
         }
 
@@ -220,7 +244,8 @@ internal static class CardForm
             display,
             normalizedUnit,
             width,
-            rules.Length == 0 ? null : rules);
+            rules.Length == 0 ? null : rules,
+            normalizedResult);
         error = "";
         return true;
     }

@@ -6,6 +6,7 @@
   "display": "append",
   "unit": "",
   "width": 640,
+  "resultPath": "../examples/log-result.txt",
   "rules": [
     {
       "pattern": "(?<ip>(?:\\d{1,3}\\.){3}\\d{1,3})",

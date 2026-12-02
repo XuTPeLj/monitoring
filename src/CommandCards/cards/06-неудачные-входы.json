@@ -1,0 +1,9 @@
+{
+  "title": "Неудачные входы",
+  "command": "wsl.exe -u root -e sh -c \"lastb | head -30\"",
+  "intervalSeconds": 30,
+  "timeoutSeconds": 20,
+  "display": "list",
+  "unit": "",
+  "width": 720
+}

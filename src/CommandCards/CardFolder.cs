@@ -61,6 +61,14 @@ internal static class CardFolder
             20,
             DisplayKind.List,
             "",
+            720)),
+        new("06-неудачные-входы.json", new CardSettings(
+            "Неудачные входы",
+            "wsl.exe -u root -e sh -c \"lastb | head -30\"",
+            30,
+            20,
+            DisplayKind.List,
+            "",
             720))
     ];
 

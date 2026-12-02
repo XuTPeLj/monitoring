@@ -3,5 +3,5 @@
   "command": "Write-Output 'готово'",
   "intervalSeconds": 60,
   "timeoutSeconds": 20,
-  "display": "status"
+  "display": "lastValue"
 }

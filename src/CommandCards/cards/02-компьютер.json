@@ -3,5 +3,5 @@
   "command": "$env:COMPUTERNAME",
   "intervalSeconds": 30,
   "timeoutSeconds": 20,
-  "display": "text"
+  "display": "list"
 }

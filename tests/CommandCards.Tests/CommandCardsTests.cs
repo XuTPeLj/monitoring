@@ -36,7 +36,7 @@ public class CommandCardsTests
             Assert.Equal(["a-2.json", "a-10.json", "b.json"], cards.Select(card => card.FileName));
             Assert.Equal("Файл настроек не читается.", cards[0].LoadError);
             Assert.Equal("десять", cards[1].Settings.Title);
-            Assert.Equal(DisplayKind.Number, cards[1].Settings.Display);
+            Assert.Equal(DisplayKind.LastValue, cards[1].Settings.Display);
             Assert.Equal("", cards[2].Settings.Command);
             Assert.Equal(10, cards[2].Settings.IntervalSeconds);
         }
@@ -52,7 +52,7 @@ public class CommandCardsTests
         var folder = NewFolder();
         try
         {
-            var settings = new CardSettings("Имя", "Write-Output \"привет\"", 12, 15, DisplayKind.LastLine);
+            var settings = new CardSettings("Имя", "Write-Output \"привет\"", 12, 15, DisplayKind.LastValue);
             var path = CardFolder.Save(folder, "", "а.json", settings);
             var loaded = CardFolder.Read(path);
 
@@ -74,15 +74,15 @@ public class CommandCardsTests
     [Fact]
     public void Form_checks_the_file_name_and_the_interval()
     {
-        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.Text, "шт.", out var settings, out var fileName, out var error));
+        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", out var settings, out var fileName, out var error));
         Assert.Equal("карта.json", fileName);
-        Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.Text, "шт."), settings);
+        Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.List, "шт."), settings);
         Assert.Equal("", error);
 
-        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.Text, "", out _, out _, out error));
+        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", out _, out _, out error));
         Assert.Contains("путь", error);
 
-        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.Text, "", out _, out _, out error));
+        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", out _, out _, out error));
         Assert.Contains("Интервал", error);
     }
 
@@ -169,41 +169,66 @@ public class CommandCardsTests
     public void Output_changes_with_the_display_mode()
     {
         var ok = new CommandResult(0, "a\n\nb\n", "err", false, false, null);
-        Assert.Equal("b", OutputFormat.Present(DisplayKind.LastLine, ok).Headline);
-        Assert.Equal(["a", "b", "err"], OutputFormat.Present(DisplayKind.Lines, ok).Lines);
-        Assert.Equal("a\n\nb\n\nerr", OutputFormat.Present(DisplayKind.Text, ok).Text);
+        Assert.Equal("b", OutputFormat.Present(DisplayKind.LastValue, ok).Headline);
+        Assert.Equal(["a", "b", "err"], OutputFormat.Present(DisplayKind.List, ok).Lines);
 
-        var number = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "count: 12,5 items", "", false, false, null));
-        Assert.Equal("12,5", number.Headline);
-        Assert.Equal("items", number.Unit);
-        Assert.True(number.Ok);
-
-        var counted = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "303", "", false, false, null), "шт.");
+        var counted = OutputFormat.Present(DisplayKind.LastValue, new CommandResult(0, "303", "", false, false, null), "шт.");
         Assert.Equal("303", counted.Headline);
         Assert.Equal("шт.", counted.Unit);
+        Assert.True(counted.Numeric);
 
-        var percent = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "45%", "", false, false, null));
+        var percent = OutputFormat.Present(DisplayKind.LastValue, new CommandResult(0, "45%", "", false, false, null));
         Assert.Equal("45", percent.Headline);
         Assert.Equal("%", percent.Unit);
 
-        var missing = OutputFormat.Present(DisplayKind.Number, new CommandResult(0, "none", "", false, false, null));
+        var chart = OutputFormat.Present(DisplayKind.Chart, new CommandResult(0, "count: 12,5 items", "", false, false, null));
+        Assert.Equal("12,5", chart.Headline);
+        Assert.Equal(12.5, chart.ChartValue);
+
+        var missing = OutputFormat.Present(DisplayKind.Chart, new CommandResult(0, "none", "", false, false, null));
         Assert.Equal("—", missing.Headline);
         Assert.Equal("Число не найдено", missing.Detail);
+        Assert.Null(missing.ChartValue);
 
-        var failed = OutputFormat.Present(DisplayKind.Status, new CommandResult(2, "fail", "", false, false, null));
+        var failed = OutputFormat.Present(DisplayKind.List, new CommandResult(2, "fail", "", false, false, null));
         Assert.Equal("Ошибка 2", failed.State);
         Assert.True(failed.Failed);
-        Assert.Equal("fail", failed.Detail);
+        Assert.Equal(["fail"], failed.Lines);
 
-        var timed = OutputFormat.Present(DisplayKind.Text, new CommandResult(-1, "part", "", true, false, null));
+        var timed = OutputFormat.Present(DisplayKind.List, new CommandResult(-1, "part", "", true, false, null));
         Assert.Equal("Превышено время", timed.State);
         Assert.Equal("part", timed.Text);
         Assert.True(timed.Failed);
 
-        var cancelled = OutputFormat.Present(DisplayKind.Status, new CommandResult(-1, "", "", false, true, null));
+        var cancelled = OutputFormat.Present(DisplayKind.LastValue, new CommandResult(-1, "", "", false, true, null));
         Assert.Equal("Остановлено", cancelled.State);
         Assert.False(cancelled.Failed);
         Assert.False(cancelled.Ok);
+    }
+
+    [Fact]
+    public void Chart_keeps_the_last_sixty_points()
+    {
+        var card = new CardModel(new CardDocument(
+            "chart.json",
+            new CardSettings("График", "Write-Output 1", 10, 20, DisplayKind.Chart, "шт."),
+            null));
+
+        for (var value = 1; value <= CardModel.ChartPoints + 5; value++)
+        {
+            var presented = OutputFormat.Present(
+                DisplayKind.Chart,
+                new CommandResult(0, value.ToString(), "", false, false, null),
+                "шт.");
+            card.Show(presented, card.Generation);
+        }
+
+        var series = Assert.IsType<LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.DateTimePoint>>(Assert.Single(card.Series));
+        var points = Assert.IsAssignableFrom<ICollection<LiveChartsCore.Defaults.DateTimePoint>>(series.Values);
+        Assert.Equal(CardModel.ChartPoints, points.Count);
+        Assert.Equal(6, points.First().Value);
+        Assert.Equal(CardModel.ChartPoints + 5, points.Last().Value);
+        Assert.Equal("шт.", card.UnitText);
     }
 
     [Fact]
@@ -226,7 +251,7 @@ public class CommandCardsTests
 
         var failed = await CommandRunner.RunAsync("exit 3", 20, CancellationToken.None);
         Assert.Equal(3, failed.ExitCode);
-        Assert.Equal("Ошибка 3", OutputFormat.Present(DisplayKind.Status, failed).State);
+        Assert.Equal("Ошибка 3", OutputFormat.Present(DisplayKind.LastValue, failed).State);
 
         var empty = await CommandRunner.RunAsync("   ", 5, CancellationToken.None);
         Assert.Equal("Команда не задана.", empty.Failure);
@@ -257,10 +282,10 @@ public class CommandCardsTests
         var previous = Environment.GetEnvironmentVariable(CardFolder.EnvironmentVariable);
         try
         {
-            CardFolder.Save(folder, "", "c.json", new CardSettings("Три", "Write-Output 3", 30, 20, DisplayKind.Text));
-            CardFolder.Save(folder, "", "a.json", new CardSettings("Число", "Write-Output 7", 30, 20, DisplayKind.Number));
-            CardFolder.Save(folder, "", "d.json", new CardSettings("Четыре", "Write-Output 4", 30, 20, DisplayKind.Lines));
-            CardFolder.Save(folder, "", "b.json", new CardSettings("Два", "Write-Output 2", 30, 20, DisplayKind.Status));
+            CardFolder.Save(folder, "", "c.json", new CardSettings("Три", "Write-Output 3", 30, 20, DisplayKind.List));
+            CardFolder.Save(folder, "", "a.json", new CardSettings("Число", "Write-Output 7", 30, 20, DisplayKind.LastValue));
+            CardFolder.Save(folder, "", "d.json", new CardSettings("Четыре", "Write-Output 4", 30, 20, DisplayKind.List));
+            CardFolder.Save(folder, "", "b.json", new CardSettings("Два", "Write-Output 2", 30, 20, DisplayKind.Chart));
             Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, folder);
 
             Exception? error = null;
@@ -362,8 +387,8 @@ public class CommandCardsTests
                     Assert.Equal("30", dialog.IntervalBox.Text);
                     Assert.Equal("", dialog.UnitBox.Text);
                     Assert.Equal("20", dialog.TimeoutBox.Text);
-                    Assert.Equal(DisplayKind.Number, dialog.DisplayBox.SelectedValue);
-                    Assert.Equal(5, dialog.DisplayBox.Items.Count);
+                    Assert.Equal(DisplayKind.LastValue, dialog.DisplayBox.SelectedValue);
+                    Assert.Equal(3, dialog.DisplayBox.Items.Count);
                     dialog.Close();
                 }
                 catch (Exception ex)

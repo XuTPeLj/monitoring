@@ -2,11 +2,9 @@ namespace CommandCards;
 
 public enum DisplayKind
 {
-    Text,
-    LastLine,
-    Number,
-    Lines,
-    Status
+    LastValue,
+    List,
+    Chart
 }
 
 public sealed record CardSettings(
@@ -20,7 +18,7 @@ public sealed record CardSettings(
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
 
-    public static CardSettings Default { get; } = new("", "", 10, 30, DisplayKind.Text);
+    public static CardSettings Default { get; } = new("", "", 10, 30, DisplayKind.LastValue);
 
     public static CardSettings Normalize(
         string? title,
@@ -56,11 +54,9 @@ internal static class DisplayKindText
 {
     public static IReadOnlyList<DisplayChoice> Choices { get; } =
     [
-        new(DisplayKind.Text, "Текст", "text"),
-        new(DisplayKind.LastLine, "Последняя строка", "lastLine"),
-        new(DisplayKind.Number, "Число", "number"),
-        new(DisplayKind.Lines, "Список строк", "lines"),
-        new(DisplayKind.Status, "Код выхода", "status")
+        new(DisplayKind.LastValue, "Последнее значение", "lastValue"),
+        new(DisplayKind.List, "Весь список", "list"),
+        new(DisplayKind.Chart, "График", "chart")
     ];
 
     public static string ToJson(DisplayKind kind) =>
@@ -69,7 +65,7 @@ internal static class DisplayKindText
     public static DisplayKind Parse(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
-            return DisplayKind.Text;
+            return DisplayKind.LastValue;
 
         var text = value.Trim();
         foreach (var choice in Choices)
@@ -80,7 +76,13 @@ internal static class DisplayKindText
                 return choice.Kind;
         }
 
-        return DisplayKind.Text;
+        return text.ToLowerInvariant() switch
+        {
+            "lastline" or "last-line" or "number" or "status" or "последняя строка" or "число" or "код выхода" => DisplayKind.LastValue,
+            "text" or "lines" or "список" or "список строк" or "текст" => DisplayKind.List,
+            "graph" => DisplayKind.Chart,
+            _ => DisplayKind.LastValue
+        };
     }
 }
 

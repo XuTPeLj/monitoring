@@ -27,16 +27,16 @@ internal static class CardFolder
 
     internal static IReadOnlyList<SampleCard> Samples { get; } =
     [
-        new("01-время.json", new CardSettings("Время", "Get-Date -Format HH:mm:ss", 5, 20, DisplayKind.LastLine)),
-        new("02-компьютер.json", new CardSettings("Компьютер", "$env:COMPUTERNAME", 30, 20, DisplayKind.Text)),
-        new("03-процессы.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Number, "шт.")),
+        new("01-время.json", new CardSettings("Время", "Get-Date -Format HH:mm:ss", 5, 20, DisplayKind.LastValue)),
+        new("02-компьютер.json", new CardSettings("Компьютер", "$env:COMPUTERNAME", 30, 20, DisplayKind.List)),
+        new("03-процессы.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Chart, "шт.")),
         new("04-диски.json", new CardSettings(
             "Диски",
             "Get-PSDrive -PSProvider FileSystem | Select-Object -ExpandProperty Name",
             60,
             20,
-            DisplayKind.Lines)),
-        new("05-проверка.json", new CardSettings("Проверка", "Write-Output 'готово'", 60, 20, DisplayKind.Status))
+            DisplayKind.List)),
+        new("05-проверка.json", new CardSettings("Проверка", "Write-Output 'готово'", 60, 20, DisplayKind.LastValue))
     ];
 
     public static string DirectoryPath()

@@ -81,12 +81,17 @@
                            Margin="0,0,0,12"
                            TextWrapping="Wrap"/>
 
-                <TextBlock Text="Способ вывода" Style="{StaticResource FieldLabel}"/>
+                <TextBlock Text="Вид вывода" Style="{StaticResource FieldLabel}"/>
                 <ComboBox x:Name="DisplayBox"
                           DisplayMemberPath="Label"
                           SelectedValuePath="Kind"
                           MinHeight="32"
-                          Margin="0,0,0,12"/>
+                          Margin="0,0,0,4"/>
+                <TextBlock Text="Последнее значение — одна цифра или строка. Весь список — все строки. График — число на линии, как в окне графика."
+                           Foreground="{StaticResource Muted}"
+                           FontSize="12"
+                           Margin="0,0,0,12"
+                           TextWrapping="Wrap"/>
 
                 <TextBlock Text="Единица" Style="{StaticResource FieldLabel}"/>
                 <TextBox x:Name="UnitBox" Style="{StaticResource FieldBox}" Margin="0,0,0,4"/>

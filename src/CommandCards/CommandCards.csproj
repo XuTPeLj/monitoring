@@ -14,4 +14,8 @@
     <OutputPath>bin\$(Configuration)\net8.0\</OutputPath>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.2.0" />
+  </ItemGroup>
+
 </Project>

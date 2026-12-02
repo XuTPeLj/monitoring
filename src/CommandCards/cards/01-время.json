@@ -3,5 +3,5 @@
   "command": "Get-Date -Format HH:mm:ss",
   "intervalSeconds": 5,
   "timeoutSeconds": 20,
-  "display": "lastLine"
+  "display": "lastValue"
 }

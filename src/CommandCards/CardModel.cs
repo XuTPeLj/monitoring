@@ -1,15 +1,61 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
+using LiveChartsCore;
+using LiveChartsCore.Defaults;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using SkiaSharp;
 
 namespace CommandCards;
 
 public sealed class CardModel : INotifyPropertyChanged
 {
+    private readonly ObservableCollection<DateTimePoint> _points = new();
     private string _clock = "";
     private string _settledState = "Ожидание";
     private bool _forceText;
+    private bool _numeric;
+
+    internal const int ChartPoints = 60;
 
     internal CardModel(CardDocument document)
     {
+        Series =
+        [
+            new LineSeries<DateTimePoint>
+            {
+                Name = "Значение",
+                Values = _points,
+                GeometrySize = 6,
+                GeometryStroke = null,
+                LineSmoothness = 0.2,
+                Fill = null,
+                Stroke = new SolidColorPaint(SKColor.Parse("#3EC6FF")) { StrokeThickness = 2.2f },
+                GeometryFill = new SolidColorPaint(SKColor.Parse("#3EC6FF"))
+            }
+        ];
+        XAxes =
+        [
+            new DateTimeAxis(TimeSpan.FromSeconds(10), date => date.ToString("HH:mm:ss"))
+            {
+                TextSize = 11,
+                LabelsRotation = 15,
+                AnimationsSpeed = TimeSpan.Zero,
+                LabelsPaint = new SolidColorPaint(SKColor.Parse("#8EA0B3")),
+                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#243140")) { StrokeThickness = 1 }
+            }
+        ];
+        YAxes =
+        [
+            new Axis
+            {
+                TextSize = 11,
+                AnimationsSpeed = TimeSpan.Zero,
+                Labeler = value => value.ToString("0"),
+                LabelsPaint = new SolidColorPaint(SKColor.Parse("#8EA0B3")),
+                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#243140")) { StrokeThickness = 1 }
+            }
+        ];
         FilePath = document.FilePath;
         FileName = document.FileName;
         Settings = document.Settings;
@@ -19,6 +65,10 @@ public sealed class CardModel : INotifyPropertyChanged
         else
             ClearResult();
     }
+
+    public ISeries[] Series { get; }
+    public Axis[] XAxes { get; }
+    public Axis[] YAxes { get; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -54,12 +104,12 @@ public sealed class CardModel : INotifyPropertyChanged
     public bool Ok { get; private set; }
     public bool Failed { get; private set; }
     public bool ShowPlaceholder => !HasResult;
-    public bool ShowText => HasResult && (_forceText || LoadError != null || Settings.Display == DisplayKind.Text);
-    public bool ShowLastLine => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.LastLine;
-    public bool ShowNumber => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Number;
-    public bool ShowLines => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Lines && Lines.Count > 0;
-    public bool ShowEmptyLines => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Lines && Lines.Count == 0;
-    public bool ShowStatus => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Status;
+    public bool ShowText => HasResult && (_forceText || LoadError != null);
+    public bool ShowLastNumber => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.LastValue && _numeric;
+    public bool ShowLastText => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.LastValue && !_numeric;
+    public bool ShowList => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.List && Lines.Count > 0;
+    public bool ShowEmptyList => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.List && Lines.Count == 0;
+    public bool ShowChart => HasResult && !_forceText && LoadError == null && Settings.Display == DisplayKind.Chart;
     public bool ShowDetail => !string.IsNullOrEmpty(Detail);
 
     internal CardSettings Settings { get; private set; }
@@ -85,7 +135,7 @@ public sealed class CardModel : INotifyPropertyChanged
             else
                 ClearResult();
         }
-        else if (unitChanged && HasResult && Settings.Display == DisplayKind.Number)
+        else if (unitChanged && HasResult && Settings.Display is DisplayKind.LastValue or DisplayKind.Chart)
         {
             UnitText = Settings.Unit;
         }
@@ -126,7 +176,10 @@ public sealed class CardModel : INotifyPropertyChanged
         Headline = output.Headline;
         Detail = output.Detail;
         UnitText = output.Unit;
+        _numeric = output.Numeric;
         Lines = output.Lines;
+        if (Settings.Display == DisplayKind.Chart && output.ChartValue is double chartValue)
+            AppendChartPoint(chartValue);
         Notify();
     }
 
@@ -143,6 +196,7 @@ public sealed class CardModel : INotifyPropertyChanged
         Headline = "—";
         Detail = text;
         UnitText = "";
+        _numeric = false;
         Lines = [];
         Notify();
     }
@@ -168,12 +222,14 @@ public sealed class CardModel : INotifyPropertyChanged
         Headline = "—";
         Detail = message;
         UnitText = "";
+        _numeric = false;
         Lines = [];
     }
 
     private void ClearResult()
     {
         _forceText = false;
+        _numeric = false;
         HasResult = false;
         Ok = false;
         Failed = false;
@@ -185,6 +241,14 @@ public sealed class CardModel : INotifyPropertyChanged
         Detail = "";
         UnitText = "";
         Lines = [];
+        _points.Clear();
+    }
+
+    private void AppendChartPoint(double value)
+    {
+        _points.Add(new DateTimePoint(DateTime.Now, value));
+        while (_points.Count > ChartPoints)
+            _points.RemoveAt(0);
     }
 
     private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));

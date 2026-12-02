@@ -62,7 +62,7 @@ public partial class SettingsWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var display = DisplayBox.SelectedValue is DisplayKind kind ? kind : DisplayKind.Text;
+        var display = DisplayBox.SelectedValue is DisplayKind kind ? kind : DisplayKind.LastValue;
         if (!CardForm.TryCreate(
                 FileNameBox.Text,
                 TitleBox.Text,

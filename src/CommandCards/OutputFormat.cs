@@ -10,7 +10,9 @@ internal sealed record PresentedOutput(
     bool Ok,
     bool Failed,
     string State,
-    string Unit);
+    string Unit,
+    bool Numeric,
+    double? ChartValue);
 
 internal static class OutputFormat
 {
@@ -31,24 +33,40 @@ internal static class OutputFormat
         var headline = state;
         var detail = "";
         var shownUnit = "";
+        var numeric = false;
+        double? chartValue = null;
 
         switch (display)
         {
-            case DisplayKind.LastLine:
+            case DisplayKind.LastValue:
                 var outputLines = NonEmptyLines(result.Output);
-                var chosen = outputLines.Count > 0 ? outputLines : NonEmptyLines(result.Error);
-                if (chosen.Count > 0)
-                    headline = chosen[^1];
-                else
+                var lastSource = outputLines.Count > 0 ? outputLines : NonEmptyLines(result.Error);
+                var last = lastSource.Count > 0 ? lastSource[^1] : "";
+                if (last.Length == 0)
                 {
                     headline = "—";
                     detail = result.TimedOut || !string.IsNullOrEmpty(result.Failure) ? state : "Пустой вывод";
                 }
+                else if (WholeNumber(last, out var lastNumber, out var lastUnit, out var lastChart))
+                {
+                    headline = lastNumber;
+                    shownUnit = UnitOf(unit, lastUnit);
+                    numeric = true;
+                    chartValue = lastChart;
+                }
+                else
+                {
+                    headline = last;
+                }
 
                 break;
-            case DisplayKind.Number:
+            case DisplayKind.List:
+                if (lines.Count == 0)
+                    detail = result.TimedOut || !string.IsNullOrEmpty(result.Failure) ? state : "Пустой вывод";
+
+                break;
+            case DisplayKind.Chart:
                 var fromOutput = ReadNumber(result.Output) ?? ReadNumber(result.Error);
-                var configuredUnit = (unit ?? "").Trim();
                 if (fromOutput is null)
                 {
                     headline = "—";
@@ -57,14 +75,10 @@ internal static class OutputFormat
                 else
                 {
                     headline = fromOutput.Value.Number;
-                    shownUnit = configuredUnit.Length > 0 ? configuredUnit : fromOutput.Value.Unit;
+                    shownUnit = UnitOf(unit, fromOutput.Value.Unit);
+                    numeric = true;
+                    chartValue = fromOutput.Value.Value;
                 }
-
-                break;
-            case DisplayKind.Status:
-                detail = FirstLine(text);
-                if (string.Equals(detail, state, StringComparison.Ordinal))
-                    detail = "";
 
                 break;
         }
@@ -72,7 +86,7 @@ internal static class OutputFormat
         if (string.IsNullOrEmpty(text))
             text = state;
 
-        return new PresentedOutput(text, headline, detail, lines, ok, failed, state, shownUnit);
+        return new PresentedOutput(text, headline, detail, lines, ok, failed, state, shownUnit, numeric, chartValue);
     }
 
     public static string State(CommandResult result)
@@ -124,19 +138,42 @@ internal static class OutputFormat
         return text.Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0).ToArray();
     }
 
-    private static string FirstLine(string text) =>
-        NonEmptyLines(text).FirstOrDefault() ?? "";
+    private static string UnitOf(string? configured, string found)
+    {
+        var chosen = (configured ?? "").Trim();
+        return chosen.Length > 0 ? chosen : found;
+    }
 
-    private static (string Number, string Unit)? ReadNumber(string text)
+    private static bool WholeNumber(string line, out string number, out string unit, out double value)
+    {
+        number = "";
+        unit = "";
+        value = 0;
+        var match = WholeNumberRegex.Match(line);
+        if (!match.Success || !TryValue(match.Groups["num"].Value, out value))
+            return false;
+
+        number = match.Groups["num"].Value;
+        unit = match.Groups["unit"].Value;
+        return true;
+    }
+
+    private static (string Number, string Unit, double Value)? ReadNumber(string text)
     {
         if (string.IsNullOrEmpty(text))
             return null;
 
         var match = NumberRegex.Match(text);
-        if (!match.Success)
+        if (!match.Success || !TryValue(match.Groups["num"].Value, out var value))
             return null;
 
-        var foundUnit = match.Groups["unit"].Value;
-        return (match.Groups["num"].Value, foundUnit);
+        return (match.Groups["num"].Value, match.Groups["unit"].Value, value);
     }
+
+    private static bool TryValue(string text, out double value) =>
+        double.TryParse(text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);
+
+    private static readonly Regex WholeNumberRegex = new(
+        @"^\s*(?<num>[-+]?\d+(?:[.,]\d+)?)\s*(?<unit>%|[A-Za-zА-Яа-яЁё]{1,16})?\s*$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
 }

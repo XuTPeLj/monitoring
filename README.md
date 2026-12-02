@@ -17,10 +17,27 @@
 - [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0), в том числе поддержка Windows Desktop (она входит в SDK).
 - Для `TopReport` ещё нужен WSL с командой `top` (`procps`).
 
-SDK лежит в профиле пользователя. Команды ниже вызывают его так:
+На этой машине стоит **.NET 8**:
+
+| Что | Версия |
+| --- | --- |
+| SDK | 8.0.428 |
+| Среда выполнения (`Microsoft.NETCore.App`) | 8.0.34 |
+| Оконные программы (`Microsoft.WindowsDesktop.App`) | 8.0.34 |
+| ASP.NET (`Microsoft.AspNetCore.App`) | 8.0.34 |
+
+SDK и среды лежат в `%USERPROFILE%\.dotnet`. Переменная `DOTNET_ROOT` указывает на эту папку:
 
 ```powershell
-& "$env:USERPROFILE\.dotnet\dotnet.exe" --version
+$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+& "$env:DOTNET_ROOT\dotnet.exe" --version
+```
+
+Проверить установленное:
+
+```powershell
+& "$env:USERPROFILE\.dotnet\dotnet.exe" --list-sdks
+& "$env:USERPROFILE\.dotnet\dotnet.exe" --list-runtimes
 ```
 
 Команды ниже запускаются из корня репозитория, там где лежит `Monitoring.slnx`.

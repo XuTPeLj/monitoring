@@ -60,6 +60,48 @@ internal static class CardFolder
             "cards");
     }
 
+    public static string StartupDirectory() => Resolve(RememberFile());
+
+    public static string RememberFile() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "CommandCards",
+        "folder.txt");
+
+    public static void Remember(string folder, string? rememberFile = null)
+    {
+        var file = rememberFile ?? RememberFile();
+        var directory = Path.GetDirectoryName(file);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        File.WriteAllText(file, Path.GetFullPath(folder), Utf8);
+    }
+
+    internal static string Resolve(string rememberFile)
+    {
+        var configured = Environment.GetEnvironmentVariable(EnvironmentVariable);
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            Directory.CreateDirectory(configured);
+            return configured;
+        }
+
+        var remembered = ReadRemembered(rememberFile);
+        if (remembered is not null)
+            return remembered;
+
+        return PrepareDirectory();
+    }
+
+    private static string? ReadRemembered(string rememberFile)
+    {
+        if (!File.Exists(rememberFile))
+            return null;
+
+        var path = File.ReadAllText(rememberFile).Trim();
+        return Directory.Exists(path) ? path : null;
+    }
+
     public static string PrepareDirectory()
     {
         var path = DirectoryPath();

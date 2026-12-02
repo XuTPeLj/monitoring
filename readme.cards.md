@@ -56,7 +56,7 @@ D:\1\monitoring\monitoring\src\CommandCards\cards\03-процессы.json
 
 `dotnet` не в PATH: SDK лежит в `%USERPROFILE%\.dotnet`. Без `DOTNET_ROOT` exe пишет `You must install .NET`.
 
-Другая папка задаётся переменной `COMMANDCARDS_DIR`. Если рядом с программой нет `CommandCards.csproj` и переменная не задана, файлы лежат в `%LocalAppData%\CommandCards\cards`.
+Кнопка папки справа от пути выбирает эту папку или другую рядом. Выбор запоминается. Переменная `COMMANDCARDS_DIR` важнее запомненного пути. Если её нет и папка ещё не выбиралась, файлы лежат в `src/CommandCards/cards`, а без `CommandCards.csproj` — в `%LocalAppData%\CommandCards\cards`.
 
 Тесты:
 

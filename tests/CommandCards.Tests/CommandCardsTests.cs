@@ -121,6 +121,30 @@ public class CommandCardsTests
     }
 
     [Fact]
+    public void Chosen_folder_is_remembered_until_the_environment_overrides_it()
+    {
+        var folder = NewFolder();
+        var other = NewFolder();
+        var rememberFile = Path.Combine(folder, "folder.txt");
+        var previous = Environment.GetEnvironmentVariable(CardFolder.EnvironmentVariable);
+        Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, null);
+        try
+        {
+            CardFolder.Remember(other, rememberFile);
+            Assert.Equal(Path.GetFullPath(other), Path.GetFullPath(CardFolder.Resolve(rememberFile)));
+
+            Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, folder);
+            Assert.Equal(Path.GetFullPath(folder), Path.GetFullPath(CardFolder.Resolve(rememberFile)));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(CardFolder.EnvironmentVariable, previous);
+            Directory.Delete(folder, true);
+            Directory.Delete(other, true);
+        }
+    }
+
+    [Fact]
     public void Prepare_seeds_only_a_missing_folder()
     {
         var folder = Path.Combine(Path.GetTempPath(), "command-cards-" + Guid.NewGuid().ToString("N"));

@@ -18,7 +18,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public MainWindow()
     {
         InitializeComponent();
-        _folder = CardFolder.PrepareDirectory();
+        _folder = CardFolder.StartupDirectory();
         FolderPath = _folder;
         DataContext = this;
         LoadCards(keepResults: false);
@@ -67,6 +67,37 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => LoadCards(keepResults: true);
+
+    private void ChooseFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var current = Directory.Exists(_folder) ? Path.GetFullPath(_folder) : "";
+        var parent = string.IsNullOrEmpty(current) ? "" : Directory.GetParent(current)?.FullName ?? "";
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Папка настроек",
+            InitialDirectory = parent.Length > 0 ? parent : current,
+            Multiselect = false
+        };
+        if (current.Length > 0)
+            dialog.FolderName = current;
+
+        if (dialog.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dialog.FolderName))
+            return;
+
+        UseFolder(dialog.FolderName);
+    }
+
+    private void UseFolder(string path)
+    {
+        Directory.CreateDirectory(path);
+        StopAll();
+        _folder = Path.GetFullPath(path);
+        FolderPath = _folder;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FolderPath)));
+        CardFolder.Remember(_folder);
+        LoadCards(keepResults: false);
+        AttachWatcher();
+    }
 
     private void StartAll_Click(object sender, RoutedEventArgs e) => StartAll();
 
@@ -282,12 +313,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void WatchFolder()
     {
-        _reloadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-        _reloadTimer.Tick += (_, _) =>
+        if (_reloadTimer is null)
         {
-            _reloadTimer.Stop();
-            LoadCards(keepResults: true);
-        };
+            _reloadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            _reloadTimer.Tick += (_, _) =>
+            {
+                _reloadTimer.Stop();
+                LoadCards(keepResults: true);
+            };
+        }
+
+        AttachWatcher();
+    }
+
+    private void AttachWatcher()
+    {
+        if (_watcher is not null)
+        {
+            _watcher.EnableRaisingEvents = false;
+            _watcher.Dispose();
+        }
 
         _watcher = new FileSystemWatcher(_folder, "*.json")
         {

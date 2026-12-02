@@ -176,7 +176,8 @@ internal static class CardFolder
                 dto.Unit,
                 dto.Width,
                 ReadRules(dto.Rules),
-                dto.ResultPath),
+                dto.ResultPath,
+                ReadFilters(dto.Filters)),
                 null);
         }
         catch (JsonException)
@@ -204,6 +205,7 @@ internal static class CardFolder
             Unit = settings.Unit,
             Width = settings.Width,
             ResultPath = settings.ResultPath,
+            Filters = settings.FilterList.Length == 0 ? null : settings.FilterList,
             Rules = settings.RuleList.Select(rule => new RuleDto
             {
                 Pattern = rule.Pattern,
@@ -302,8 +304,12 @@ internal static class CardFolder
         public string? Unit { get; set; }
         public int? Width { get; set; }
         public string? ResultPath { get; set; }
+        public string[]? Filters { get; set; }
         public RuleDto[]? Rules { get; set; }
     }
+
+    private static string[] ReadFilters(string[]? filters) =>
+        CardSettings.NormalizeFilters(filters) ?? [];
 
     private static LineRule[] ReadRules(RuleDto[]? rules)
     {

@@ -111,6 +111,19 @@
                     <TextBlock Text="Для вида «Дополнять строками». При включении автообновления файл сразу показывается на карточке, новые строки дописываются в него. Путь полный или относительно файла карточки."
                                Foreground="{StaticResource Muted}"
                                FontSize="12"
+                               Margin="0,4,0,12"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="Фильтр строк" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="FilterBox"
+                             Style="{StaticResource FieldBox}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="72"
+                             FontFamily="Consolas"
+                             VerticalScrollBarVisibility="Auto"/>
+                    <TextBlock Text="Одна регулярка на строку. Подходящая строка не показывается и не пишется в файл результата. Пустое поле показывает всё."
+                               Foreground="{StaticResource Muted}"
+                               FontSize="12"
                                Margin="0,4,0,0"
                                TextWrapping="Wrap"/>
                 </StackPanel>

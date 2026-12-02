@@ -128,6 +128,7 @@ public sealed class CardModel : INotifyPropertyChanged
     {
         var unitChanged = Settings.Unit != document.Settings.Unit;
         var pathChanged = !string.Equals(Settings.ResultPath, document.Settings.ResultPath, StringComparison.OrdinalIgnoreCase);
+        var filtersChanged = !SameFilters(Settings.FilterList, document.Settings.FilterList);
         var changed = LoadError != document.LoadError
             || Settings.Command != document.Settings.Command
             || Settings.Display != document.Settings.Display;
@@ -150,6 +151,10 @@ public sealed class CardModel : INotifyPropertyChanged
         else if (pathChanged)
         {
             LoadSavedResult();
+        }
+        else if (filtersChanged)
+        {
+            RefilterShown();
         }
         else if (unitChanged && HasResult && Settings.Display is DisplayKind.LastValue or DisplayKind.Chart)
         {
@@ -201,16 +206,17 @@ public sealed class CardModel : INotifyPropertyChanged
             AppendChartPoint(chartValue);
         if (Settings.Display == DisplayKind.Append)
         {
-            if (output.Lines.Count > 0)
+            var kept = LineFilter.Keep(output.Lines, Settings.FilterList);
+            if (kept.Count > 0)
             {
-                foreach (var line in output.Lines)
+                foreach (var line in kept)
                     AppendLines.Add(LineText.Split(line, Settings.RuleList));
 
                 while (AppendLines.Count > LineText.MaxAppendLines)
                     AppendLines.RemoveAt(0);
 
                 if (IsAutomatic && output.Ok)
-                    TryAppendResult(output.Lines);
+                    TryAppendResult(kept);
 
                 TailVersion++;
             }
@@ -302,6 +308,7 @@ public sealed class CardModel : INotifyPropertyChanged
             return;
         }
 
+        lines = LineFilter.Keep(lines, Settings.FilterList);
         if (lines.Count > LineText.MaxAppendLines)
             lines = lines.Skip(lines.Count - LineText.MaxAppendLines).ToArray();
 
@@ -319,6 +326,43 @@ public sealed class CardModel : INotifyPropertyChanged
         Failed = false;
         StateLabel = "Из файла";
         _settledState = StateLabel;
+    }
+
+    private void RefilterShown()
+    {
+        if (Settings.Display != DisplayKind.Append)
+            return;
+
+        var path = ResultFile.Resolve(Settings.ResultPath, FilePath);
+        if (path.Length > 0 && File.Exists(path))
+        {
+            LoadSavedResult();
+            return;
+        }
+
+        var kept = LineFilter.Keep(
+            AppendLines.Select(line => string.Concat(line.Pieces.Select(piece => piece.Text))).ToArray(),
+            Settings.FilterList);
+        AppendLines.Clear();
+        foreach (var line in kept)
+            AppendLines.Add(LineText.Split(line, Settings.RuleList));
+
+        TailVersion++;
+        HasResult = AppendLines.Count > 0;
+    }
+
+    private static bool SameFilters(string[] left, string[] right)
+    {
+        if (left.Length != right.Length)
+            return false;
+
+        for (var i = 0; i < left.Length; i++)
+        {
+            if (!string.Equals(left[i], right[i], StringComparison.Ordinal))
+                return false;
+        }
+
+        return true;
     }
 
     private void TryAppendResult(IReadOnlyList<string> lines)

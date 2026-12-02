@@ -35,6 +35,7 @@ public partial class SettingsWindow : Window
             DisplayBox.SelectedIndex = 0;
 
         ResultPathBox.Text = settings.ResultPath;
+        FilterBox.Text = string.Join("\n", settings.FilterList);
         UpdateResultPathVisibility();
 
         if (settings.RuleList.Length == 0)
@@ -94,6 +95,7 @@ public partial class SettingsWindow : Window
                 UnitBox.Text,
                 WidthBox.Text,
                 ResultPathBox.Text,
+                FilterBox.Text,
                 rules,
                 out var settings,
                 out var fileName,

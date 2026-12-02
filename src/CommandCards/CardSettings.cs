@@ -17,7 +17,8 @@ public sealed record CardSettings(
     string Unit = "",
     int Width = 320,
     LineRule[]? Rules = null,
-    string ResultPath = "")
+    string ResultPath = "",
+    string[]? Filters = null)
 {
     public const int MaxIntervalSeconds = 86_400;
     public const int MaxTimeoutSeconds = 3_600;
@@ -28,6 +29,7 @@ public sealed record CardSettings(
     public static CardSettings Default { get; } = new("", "", 10, 30, DisplayKind.LastValue);
 
     public LineRule[] RuleList => Rules ?? [];
+    public string[] FilterList => Filters ?? [];
 
     public static int NormalizeWidth(int? width) =>
         width is null or 0 ? DefaultCardWidth : Math.Clamp(width.Value, MinCardWidth, MaxCardWidth);
@@ -45,6 +47,7 @@ public sealed record CardSettings(
             && Unit == other.Unit
             && Width == other.Width
             && ResultPath == other.ResultPath
+            && SameTexts(FilterList, other.FilterList)
             && SameRules(RuleList, other.RuleList);
     }
 
@@ -60,6 +63,8 @@ public sealed record CardSettings(
         hash.Add(Width);
         hash.Add(ResultPath);
         hash.Add(RuleList.Length);
+        foreach (var filter in FilterList)
+            hash.Add(filter);
         return hash.ToHashCode();
     }
 
@@ -77,6 +82,29 @@ public sealed record CardSettings(
         return true;
     }
 
+    private static bool SameTexts(string[] left, string[] right)
+    {
+        if (left.Length != right.Length)
+            return false;
+
+        for (var i = 0; i < left.Length; i++)
+        {
+            if (!string.Equals(left[i], right[i], StringComparison.Ordinal))
+                return false;
+        }
+
+        return true;
+    }
+
+    internal static string[]? NormalizeFilters(IEnumerable<string>? filters)
+    {
+        if (filters is null)
+            return null;
+
+        var list = filters.Select(filter => filter.Trim()).Where(filter => filter.Length > 0).ToArray();
+        return list.Length == 0 ? null : list;
+    }
+
     public static CardSettings Normalize(
         string? title,
         string? command,
@@ -86,7 +114,8 @@ public sealed record CardSettings(
         string? unit = null,
         int? width = null,
         LineRule[]? rules = null,
-        string? resultPath = null) =>
+        string? resultPath = null,
+        string[]? filters = null) =>
         new(
             title?.Trim() ?? "",
             command?.Trim() ?? "",
@@ -96,7 +125,8 @@ public sealed record CardSettings(
             unit?.Trim() ?? "",
             NormalizeWidth(width),
             rules is { Length: > 0 } ? rules : null,
-            resultPath?.Trim() ?? "");
+            resultPath?.Trim() ?? "",
+            NormalizeFilters(filters));
 }
 
 public sealed class DisplayChoice
@@ -163,6 +193,7 @@ internal static class CardForm
         string? unit,
         string? widthText,
         string? resultPath,
+        string? filterText,
         LineRule[] rules,
         out CardSettings settings,
         out string normalizedFileName,
@@ -205,6 +236,20 @@ internal static class CardForm
             return false;
         }
 
+        var filters = CardSettings.NormalizeFilters(SplitFilters(filterText));
+        foreach (var filter in filters ?? [])
+        {
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(filter);
+            }
+            catch (ArgumentException)
+            {
+                error = "Фильтр строк не читается: " + filter;
+                return false;
+            }
+        }
+
         foreach (var rule in rules)
         {
             if (string.IsNullOrWhiteSpace(rule.Pattern))
@@ -245,7 +290,8 @@ internal static class CardForm
             normalizedUnit,
             width,
             rules.Length == 0 ? null : rules,
-            normalizedResult);
+            normalizedResult,
+            filters);
         error = "";
         return true;
     }
@@ -276,4 +322,7 @@ internal static class CardForm
 
         return value >= CardSettings.MinCardWidth && value <= CardSettings.MaxCardWidth;
     }
+
+    private static string[] SplitFilters(string? text) =>
+        (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
 }

@@ -75,15 +75,15 @@ public class CommandCardsTests
     [Fact]
     public void Form_checks_the_file_name_and_the_interval()
     {
-        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", "480", "", [], out var settings, out var fileName, out var error));
+        Assert.True(CardForm.TryCreate("карта", "Имя", "Get-Date", "10", "20", DisplayKind.List, "шт.", "480", "", "", [], out var settings, out var fileName, out var error));
         Assert.Equal("карта.json", fileName);
         Assert.Equal(new CardSettings("Имя", "Get-Date", 10, 20, DisplayKind.List, "шт.", 480), settings);
         Assert.Equal("", error);
 
-        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", "", "", [], out _, out _, out error));
+        Assert.False(CardForm.TryCreate(@"dir\a.json", "", "", "10", "20", DisplayKind.List, "", "", "", "", [], out _, out _, out error));
         Assert.Contains("путь", error);
 
-        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", "", "", [], out _, out _, out error));
+        Assert.False(CardForm.TryCreate("a.json", "", "", "0", "20", DisplayKind.List, "", "", "", "", [], out _, out _, out error));
         Assert.Contains("Интервал", error);
     }
 
@@ -290,6 +290,38 @@ public class CommandCardsTests
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    [Fact]
+    public void Append_hides_lines_that_match_a_filter_and_does_not_save_them()
+    {
+        var folder = NewFolder();
+        try
+        {
+            var result = Path.Combine(folder, "result.txt");
+            File.WriteAllText(result, "keep me\nhide debug\n");
+            var card = new CardModel(new CardDocument(
+                Path.Combine(folder, "log.json"),
+                new CardSettings("Лог", "echo", 5, 20, DisplayKind.Append, "", 320, null, result, ["hide"]),
+                null));
+
+            Assert.Equal("keep me", card.AppendLines.Single().Pieces.Single().Text);
+
+            card.SetAutomatic(true);
+            card.Show(
+                OutputFormat.Present(DisplayKind.Append, new CommandResult(0, "hide noise\nvisible", "", false, false, null)),
+                card.Generation);
+
+            Assert.Equal(["keep me", "visible"], card.AppendLines.Select(line => line.Pieces.Single().Text));
+            Assert.Equal("keep me\nhide debug\nvisible\n", File.ReadAllText(result).Replace("\r\n", "\n"));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+
+        Assert.False(CardForm.TryCreate("a.json", "", "", "10", "20", DisplayKind.Append, "", "", "", "(", [], out _, out _, out var error));
+        Assert.Contains("Фильтр", error);
     }
 
     [Fact]

@@ -176,3 +176,55 @@ internal static class LineText
         Dictionary<string, string> Groups,
         LineAction[] Actions);
 }
+
+internal static class LineFilter
+{
+    public static IReadOnlyList<string> Keep(IReadOnlyList<string> lines, IReadOnlyList<string> patterns)
+    {
+        var compiled = Compile(patterns);
+        if (compiled.Count == 0 || lines.Count == 0)
+            return lines;
+
+        return lines.Where(line => !Hides(line, compiled)).ToArray();
+    }
+
+    public static bool Hides(string line, IReadOnlyList<string> patterns) =>
+        Hides(line, Compile(patterns));
+
+    private static bool Hides(string line, IReadOnlyList<Regex> patterns)
+    {
+        foreach (var pattern in patterns)
+        {
+            try
+            {
+                if (pattern.IsMatch(line))
+                    return true;
+            }
+            catch (RegexMatchTimeoutException)
+            {
+            }
+        }
+
+        return false;
+    }
+
+    private static List<Regex> Compile(IReadOnlyList<string> patterns)
+    {
+        var compiled = new List<Regex>();
+        foreach (var pattern in patterns)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+                continue;
+
+            try
+            {
+                compiled.Add(new Regex(pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)));
+            }
+            catch (ArgumentException)
+            {
+            }
+        }
+
+        return compiled;
+    }
+}

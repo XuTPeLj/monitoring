@@ -1,6 +1,6 @@
 {
   "title": "Лог",
-  "command": "wsl.exe -e bash /mnt/d/1/monitoring/monitoring/src/CommandCards/examples/log-follow.sh",
+  "command": "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\log-follow.sh'",
   "intervalSeconds": 5,
   "timeoutSeconds": 20,
   "display": "append",

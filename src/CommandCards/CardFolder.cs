@@ -39,7 +39,7 @@ internal static class CardFolder
         new("03-график.json", new CardSettings("Процессы", "(Get-Process).Count", 15, 20, DisplayKind.Chart, "шт.", 420)),
         new("04-лог.json", new CardSettings(
             "Лог",
-            "wsl.exe -e bash /mnt/d/1/monitoring/monitoring/src/CommandCards/examples/log-follow.sh",
+            "& 'C:\\Program Files\\Git\\bin\\bash.exe' 'D:\\1\\monitoring\\monitoring\\src\\CommandCards\\examples\\log-follow.sh'",
             5,
             20,
             DisplayKind.Append,

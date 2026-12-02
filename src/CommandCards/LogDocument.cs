@@ -111,7 +111,7 @@ internal static class LogDocument
         PagePadding = new Thickness(0),
         FontFamily = box.FontFamily,
         FontSize = box.FontSize,
-        Foreground = box.Foreground,
+        Foreground = Brushes.White,
         Background = Brushes.Transparent,
         TextAlignment = TextAlignment.Left
     };
@@ -128,7 +128,7 @@ internal static class LogDocument
 
         foreach (var piece in line.Pieces)
         {
-            var run = new Run(piece.Text) { Tag = piece };
+            var run = new Run(piece.Text) { Tag = piece, Foreground = Brushes.White };
             if (piece.IsMatch)
             {
                 run.Foreground = accent;

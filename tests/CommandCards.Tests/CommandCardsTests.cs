@@ -479,6 +479,8 @@ public class CommandCardsTests
                     logBox.Focus();
                     logBox.SelectAll();
                     Assert.Contains("8.8.8.8", logBox.Selection.Text);
+                    var logRun = ((System.Windows.Documents.Paragraph)logBox.Document.Blocks.FirstBlock).Inlines.FirstInline as System.Windows.Documents.Run;
+                    Assert.Equal(Colors.White, (logRun?.Foreground as SolidColorBrush)?.Color);
                     Assert.True(logBox.IsReadOnly);
                     ApplicationCommands.Copy.Execute(null, logBox);
                     Assert.Contains("8.8.8.8", Clipboard.GetText());
